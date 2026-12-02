@@ -225,9 +225,11 @@ export default function WhatsAppSimulatorPage() {
   // Customer DB pre-fill
   const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3021';
   const [customerDbId] = useState('CU01');
-  const [waPhone] = useState('918940423231');
+  const [waPhone, setWaPhone] = useState('918940423231');
   const [customerName, setCustomerName] = useState('Priya Ramanathan');
   const [customerCity, setCustomerCity] = useState('T. Nagar, Chennai');
+  const [isDirectMode, setIsDirectMode] = useState(false);
+  const [directSubmittedOrder, setDirectSubmittedOrder] = useState<string | null>(null);
   const [serviceType, setServiceType] = useState<'STITCHING' | 'ALTERATION'>('STITCHING');
   const [confirmedOrderNumber, setConfirmedOrderNumber] = useState<string | null>(null);
   const [submittingEnquiry, setSubmittingEnquiry] = useState(false);
@@ -257,6 +259,19 @@ export default function WhatsAppSimulatorPage() {
   const enquiryChunksRef = useRef<Blob[]>([]);
 
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const pPhone = params.get('phone');
+      const pName = params.get('name');
+      const pMode = params.get('mode');
+      if (pPhone) setWaPhone(pPhone.replace(/\D/g, ''));
+      if (pName) setCustomerName(pName);
+      if (pMode === 'direct') {
+        setIsDirectMode(true);
+        setShowJsonInspector(false);
+        setFlowOpen(true);
+      }
+    }
     fetch(`${API_BASE}/api/whatsapp/admin/config`)
       .then((r) => r.json())
       .then((cfg) => {
@@ -912,6 +927,63 @@ export default function WhatsAppSimulatorPage() {
   };
 
   const handleFlowFinalSubmit = () => {
+    if (isDirectMode) {
+      if (submittingEnquiry) return;
+      setSubmittingEnquiry(true);
+      void (async () => {
+        try {
+          const payload = {
+            customer: {
+              name: customerName,
+              location: customerCity,
+              wa_phone: waPhone,
+            },
+            service_type: serviceType,
+            outfits: outfits.map((o) => ({
+              outfit_type: o.garmentType,
+              add_ons: o.addOns,
+              front_neck: o.frontNeckStyle === 'OTHERS' ? o.frontNeckCustom || 'OTHERS' : o.frontNeckStyle,
+              front_neck_notes: o.frontNeckNotes || null,
+              back_neck: o.backNeckStyle === 'OTHERS' ? o.backNeckCustom || 'OTHERS' : o.backNeckStyle,
+              back_neck_notes: o.backNeckNotes || null,
+              sleeve_length: o.sleeveLength === 'OTHERS' ? o.sleeveCustom || 'OTHERS' : o.sleeveLength,
+              hook_placement: o.hookPlacement === 'OTHERS' ? o.hookCustom || 'OTHERS' : o.hookPlacement,
+              sleeve_notes: o.sleeveNotes || null,
+              hook_notes: o.hookNotes || null,
+              urgency: o.urgency,
+              style_notes: o.styleNotes || null,
+              fabric_remarks: o.fabricRemarks || null,
+              sample_garment_remarks: o.sampleGarmentRemarks || null,
+              special_fit_instructions: o.specialFitInstructions || null,
+              delivery_date: o.deliveryDate,
+              photos: o.photos.map((p) => ({ section: p.section, dataUrl: p.croppedUrl })),
+              voice_notes: o.voiceNotes.map((v) => ({
+                section: v.section,
+                durationSec: v.durationSec,
+                transcript: v.transcript,
+                audioDataUrl: v.audioDataUrl,
+              })),
+            })),
+          };
+          const res = await fetch(`${API_BASE}/api/whatsapp/simulator/submit-enquiry`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json();
+          if (data.success) {
+            setFlowOpen(false);
+            setDirectSubmittedOrder(data.orderNumber);
+          } else {
+            alert(data.error || 'Failed to submit enquiry');
+          }
+        } finally {
+          setSubmittingEnquiry(false);
+        }
+      })();
+      return;
+    }
+
     setFlowOpen(false);
     pushMessage({
       sender: 'customer',
@@ -1116,7 +1188,36 @@ export default function WhatsAppSimulatorPage() {
   return (
     <div className="min-h-screen bg-[#0B141A] flex items-center justify-center p-2 md:p-6 gap-6">
       {/* Phone Frame */}
-      <div className="w-full max-w-[420px] h-[92dvh] max-h-[860px] bg-[#EFEAE2] rounded-[32px] shadow-2xl overflow-hidden flex flex-col border-[6px] border-[#202C33] relative">
+      <div
+        className={
+          isDirectMode
+            ? 'w-full max-w-[480px] h-dvh bg-white overflow-hidden flex flex-col relative shadow-xl'
+            : 'w-full max-w-[420px] h-[92dvh] max-h-[860px] bg-[#EFEAE2] rounded-[32px] shadow-2xl overflow-hidden flex flex-col border-[6px] border-[#202C33] relative'
+        }
+      >
+        {isDirectMode && directSubmittedOrder && (
+          <div className="absolute inset-0 z-40 bg-white flex flex-col items-center justify-center p-6 text-center space-y-4">
+            <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl font-bold">
+              ✓
+            </div>
+            <h2 className="text-lg font-bold text-gray-900">
+              Stitching Enquiry Submitted!
+            </h2>
+            <div className="px-4 py-1.5 rounded-full bg-[#5B43EE]/10 text-[#5B43EE] font-bold text-sm">
+              {directSubmittedOrder}
+            </div>
+            <p className="text-xs text-gray-600 max-w-xs leading-relaxed">
+              We have sent your confirmation to WhatsApp. Our boutique stylist will review your design &amp; photos and share your quote + invoice right in your WhatsApp chat.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.close()}
+              className="mt-2 px-6 py-2.5 rounded-full bg-[#5B43EE] text-white text-xs font-semibold shadow-sm"
+            >
+              Return to WhatsApp
+            </button>
+          </div>
+        )}
         {/* WhatsApp Top Bar */}
         <header className="bg-[#075E54] text-white px-4 py-3 flex items-center justify-between shrink-0 shadow-md z-10">
           <div className="flex items-center gap-3">
