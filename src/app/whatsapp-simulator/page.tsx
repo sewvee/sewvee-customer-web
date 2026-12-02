@@ -1621,8 +1621,10 @@ export default function WhatsAppSimulatorPage() {
             )}
           </div>
         )}
-        {/* WhatsApp Top Bar */}
-        <header className="bg-[#075E54] text-white px-4 py-3 flex items-center justify-between shrink-0 shadow-md z-10">
+        {!isDirectMode && (
+          <>
+            {/* WhatsApp Top Bar */}
+            <header className="bg-[#075E54] text-white px-4 py-3 flex items-center justify-between shrink-0 shadow-md z-10">
           <div className="flex items-center gap-3">
             <div className="relative w-10 h-10 rounded-full bg-gradient-to-br from-[#F6E08D] to-[#C99B2B] text-[#111B21] font-bold flex items-center justify-center text-sm shadow">
               TI
@@ -1868,6 +1870,8 @@ export default function WhatsAppSimulatorPage() {
             <Send className="w-4 h-4" />
           </button>
         </footer>
+          </>
+        )}
 
         {/* Native WhatsApp Flow Bottom Sheet Modal */}
         {flowOpen && (
