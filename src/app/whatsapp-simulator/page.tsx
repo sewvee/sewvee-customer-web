@@ -229,7 +229,14 @@ export default function WhatsAppSimulatorPage() {
   const [customerName, setCustomerName] = useState('Priya Ramanathan');
   const [customerCity, setCustomerCity] = useState('T. Nagar, Chennai');
   const [isDirectMode, setIsDirectMode] = useState(false);
+  const [directView, setDirectView] = useState<'order' | 'orders' | 'catalog'>('order');
   const [directSubmittedOrder, setDirectSubmittedOrder] = useState<string | null>(null);
+  const [directNotice, setDirectNotice] = useState<string | null>(null);
+  const [catalogCategory, setCatalogCategory] = useState<'Pattern Blouse' | 'Embroidery Blouse'>('Pattern Blouse');
+  const [catalogPriceTier, setCatalogPriceTier] = useState<'all' | 'under_3k' | 'under_5k' | 'under_7k' | 'under_10k' | 'above_10k'>('all');
+  const [catalogItems, setCatalogItems] = useState<any[]>([]);
+  const [loadingCatalog, setLoadingCatalog] = useState(false);
+  const [cancellingOrderId, setCancellingOrderId] = useState<number | null>(null);
   const [serviceType, setServiceType] = useState<'STITCHING' | 'ALTERATION'>('STITCHING');
   const [confirmedOrderNumber, setConfirmedOrderNumber] = useState<string | null>(null);
   const [submittingEnquiry, setSubmittingEnquiry] = useState(false);
@@ -258,18 +265,126 @@ export default function WhatsAppSimulatorPage() {
   const enquiryRecorderRef = useRef<MediaRecorder | null>(null);
   const enquiryChunksRef = useRef<Blob[]>([]);
 
+  const loadCustomerOrders = async (phoneArg?: string) => {
+    const targetPhone = (phoneArg || waPhone || '').replace(/\D/g, '');
+    if (!targetPhone) return;
+    setLoadingChangeOrders(true);
+    try {
+      const res = await fetch(
+        `${API_BASE}/api/whatsapp/simulator/customer-orders?phone=${encodeURIComponent(targetPhone)}`,
+      );
+      const rows = await res.json();
+      setChangeOrders(Array.isArray(rows) ? rows : []);
+    } catch {
+      setChangeOrders([]);
+    } finally {
+      setLoadingChangeOrders(false);
+    }
+  };
+
+  const loadCatalogItems = async (categoryArg: 'Pattern Blouse' | 'Embroidery Blouse') => {
+    setLoadingCatalog(true);
+    const catalogBase =
+      process.env.NEXT_PUBLIC_INBA_CATALOG_URL ||
+      (typeof window !== 'undefined' && window.location.hostname === 'localhost'
+        ? 'http://localhost:3002'
+        : 'https://admin.theinba.com');
+    try {
+      const res = await fetch(
+        `${catalogBase}/api/products?category=${encodeURIComponent(categoryArg)}&limit=60`,
+      );
+      const products = await res.json();
+      const items = (Array.isArray(products) ? products : [])
+        .filter((p: any) => p.image_url || p.images?.[0])
+        .map((p: any) => {
+          const numericPrice = p.price && Number(p.price) > 0 ? Number(p.price) : 0;
+          return {
+            id: String(p.id),
+            handle: p.handle || '',
+            title: p.title || p.name || categoryArg,
+            sku: p.sku || p.display_id || '',
+            numericPrice,
+            price: numericPrice > 0 ? `₹${numericPrice.toLocaleString('en-IN')}` : 'Custom Quote',
+            imageUrl: p.image_url || p.images?.[0],
+            description: p.description || '',
+            category: categoryArg,
+          };
+        });
+      setCatalogItems(items);
+    } catch {
+      setCatalogItems([]);
+    } finally {
+      setLoadingCatalog(false);
+    }
+  };
+
+  const handleCancelCustomerOrder = async (ord: any) => {
+    if (cancellingOrderId) return;
+    if (
+      typeof window !== 'undefined' &&
+      !window.confirm(`Cancel ${ord.order_number}? Our boutique team will be notified.`)
+    ) {
+      return;
+    }
+    setCancellingOrderId(ord.order_id);
+    try {
+      const res = await fetch(`${API_BASE}/api/whatsapp/simulator/cancel-order`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          wa_phone: waPhone,
+          order_id: ord.order_id,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setDirectNotice(`Cancelled ${ord.order_number}. Confirmation sent to WhatsApp.`);
+        await loadCustomerOrders(waPhone);
+      } else {
+        alert(data.error || 'Failed to cancel order');
+      }
+    } finally {
+      setCancellingOrderId(null);
+    }
+  };
+
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const pPhone = params.get('phone');
       const pName = params.get('name');
       const pMode = params.get('mode');
-      if (pPhone) setWaPhone(pPhone.replace(/\D/g, ''));
+      const pView = params.get('view');
+      const pCat = params.get('category');
+      const pTier = params.get('priceTier');
+      const cleanPhone = pPhone ? pPhone.replace(/\D/g, '') : '';
+      if (cleanPhone) setWaPhone(cleanPhone);
       if (pName) setCustomerName(pName);
       if (pMode === 'direct') {
         setIsDirectMode(true);
         setShowJsonInspector(false);
-        setFlowOpen(true);
+        if (pView === 'orders') {
+          setDirectView('orders');
+          setFlowOpen(false);
+          void loadCustomerOrders(cleanPhone || waPhone);
+        } else if (pView === 'catalog') {
+          const cat: 'Pattern Blouse' | 'Embroidery Blouse' =
+            pCat && pCat.toLowerCase().includes('embroidery')
+              ? 'Embroidery Blouse'
+              : 'Pattern Blouse';
+          const validTiers = ['all', 'under_3k', 'under_5k', 'under_7k', 'under_10k', 'above_10k'] as const;
+          const tier = validTiers.includes(pTier as any)
+            ? (pTier as typeof catalogPriceTier)
+            : 'all';
+          setCatalogCategory(cat);
+          setCatalogPriceTier(tier);
+          setDirectView('catalog');
+          setFlowOpen(false);
+          void loadCatalogItems(cat);
+        } else {
+          setDirectView('order');
+          setFlowOpen(true);
+        }
       }
     }
     fetch(`${API_BASE}/api/whatsapp/admin/config`)
@@ -280,6 +395,7 @@ export default function WhatsAppSimulatorPage() {
         }
       })
       .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [API_BASE]);
 
   const getLiveMenuButtons = () => {
@@ -1209,13 +1325,300 @@ export default function WhatsAppSimulatorPage() {
             <p className="text-xs text-gray-600 max-w-xs leading-relaxed">
               We have sent your confirmation to WhatsApp. Our boutique stylist will review your design &amp; photos and share your quote + invoice right in your WhatsApp chat.
             </p>
-            <button
-              type="button"
-              onClick={() => window.close()}
-              className="mt-2 px-6 py-2.5 rounded-full bg-[#5B43EE] text-white text-xs font-semibold shadow-sm"
-            >
-              Return to WhatsApp
-            </button>
+            <div className="flex flex-col gap-2 w-full max-w-xs pt-1">
+              <button
+                type="button"
+                onClick={() => window.close()}
+                className="w-full px-6 py-2.5 rounded-full bg-[#5B43EE] text-white text-xs font-semibold shadow-sm"
+              >
+                Return to WhatsApp
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDirectSubmittedOrder(null);
+                  setDirectView('orders');
+                  setFlowOpen(false);
+                  void loadCustomerOrders(waPhone);
+                }}
+                className="w-full px-6 py-2.5 rounded-full border border-gray-200 bg-white text-gray-700 text-xs font-semibold hover:bg-gray-50"
+              >
+                View My Orders / Request Change
+              </button>
+            </div>
+          </div>
+        )}
+        {isDirectMode && !directSubmittedOrder && (
+          <div className="bg-white border-b border-gray-100 px-3 py-2 flex items-center gap-1.5 shrink-0 z-10">
+            {[
+              { id: 'order' as const, label: 'New Order' },
+              { id: 'orders' as const, label: 'My Orders' },
+              { id: 'catalog' as const, label: 'Catalog' },
+            ].map((tab) => {
+              const active = directView === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setDirectView(tab.id);
+                    setDirectNotice(null);
+                    if (tab.id === 'order') {
+                      setFlowOpen(true);
+                    } else if (tab.id === 'orders') {
+                      setFlowOpen(false);
+                      void loadCustomerOrders(waPhone);
+                    } else {
+                      setFlowOpen(false);
+                      if (catalogItems.length === 0) void loadCatalogItems(catalogCategory);
+                    }
+                  }}
+                  className={`flex-1 py-2 rounded-full text-xs font-semibold transition ${
+                    active
+                      ? 'bg-[#5B43EE] text-white shadow-sm'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {isDirectMode && directView === 'orders' && !flowOpen && (
+          <div className="flex-1 overflow-y-auto bg-[#F8F9FB] p-4 space-y-3">
+            <div>
+              <h2 className="text-base font-bold text-gray-900">My Orders &amp; Enquiries</h2>
+              <p className="text-[11px] text-gray-500">
+                View your raised enquiries or confirmed orders, request changes, or cancel.
+              </p>
+            </div>
+            {directNotice && (
+              <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-800 font-medium">
+                {directNotice}
+              </div>
+            )}
+            {loadingChangeOrders ? (
+              <div className="py-12 text-center text-xs text-gray-500">
+                Loading your orders...
+              </div>
+            ) : changeOrders.length === 0 ? (
+              <div className="py-12 text-center space-y-3">
+                <p className="text-xs text-gray-500">
+                  No orders or enquiries found for +{waPhone}.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDirectView('order');
+                    setFlowOpen(true);
+                  }}
+                  className="px-5 py-2 rounded-full bg-[#5B43EE] text-white text-xs font-semibold"
+                >
+                  Start New Stitching Order
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {changeOrders.map((ord) => {
+                  const isCancelled = String(ord.status_name || '').toLowerCase() === 'cancelled';
+                  const outfitSummary =
+                    (ord.outfits || [])
+                      .map((of: any) => of.outfit_label || of.outfit_type || 'Outfit')
+                      .join(', ') || 'Custom Stitching';
+                  const orderDate = ord.created_at
+                    ? new Date(ord.created_at).toLocaleDateString('en-IN', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                      })
+                    : '';
+                  return (
+                    <div
+                      key={ord.order_id}
+                      className="bg-white rounded-2xl border border-gray-200 p-3.5 space-y-2.5 shadow-sm"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-gray-900 text-sm">
+                          {ord.order_number}
+                        </span>
+                        <span
+                          className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
+                            isCancelled
+                              ? 'bg-red-100 text-red-700'
+                              : ord.order_type === 'STITCHING_REQUEST'
+                                ? 'bg-amber-100 text-amber-800'
+                                : 'bg-emerald-100 text-emerald-800'
+                          }`}
+                        >
+                          {isCancelled
+                            ? 'Cancelled'
+                            : ord.order_type === 'STITCHING_REQUEST'
+                              ? 'Enquiry'
+                              : 'Confirmed'}
+                        </span>
+                      </div>
+                      <div className="text-xs font-semibold text-gray-700">{outfitSummary}</div>
+                      <div className="text-[11px] text-gray-500">Ordered: {orderDate}</div>
+                      {!isCancelled && (
+                        <div className="flex items-center gap-2 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedChangeOrderId(ord.order_id);
+                              setSelectedChangeOutfitId(ord.outfits?.[0]?.order_outfit_id || null);
+                              setChangeNotes('');
+                              setChangePhotos([]);
+                              setChangeVoices([]);
+                              setChangeStep(2);
+                              setChangeOpen(true);
+                            }}
+                            className="flex-1 py-2 rounded-full bg-[#5B43EE] text-white text-xs font-semibold hover:bg-[#4A34D4] transition"
+                          >
+                            Request Change
+                          </button>
+                          <button
+                            type="button"
+                            disabled={cancellingOrderId === ord.order_id}
+                            onClick={() => void handleCancelCustomerOrder(ord)}
+                            className="px-4 py-2 rounded-full border border-red-200 bg-red-50 text-red-600 text-xs font-semibold hover:bg-red-100 disabled:opacity-50 transition"
+                          >
+                            {cancellingOrderId === ord.order_id ? 'Cancelling...' : 'Cancel'}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+        {isDirectMode && directView === 'catalog' && !flowOpen && (
+          <div className="flex-1 overflow-y-auto bg-[#F8F9FB] p-4 space-y-3">
+            <div className="flex items-center gap-2">
+              {(['Pattern Blouse', 'Embroidery Blouse'] as const).map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => {
+                    setCatalogCategory(cat);
+                    void loadCatalogItems(cat);
+                  }}
+                  className={`flex-1 py-2 rounded-xl text-xs font-bold border transition ${
+                    catalogCategory === cat
+                      ? 'bg-[#111B21] text-white border-[#111B21]'
+                      : 'bg-white text-gray-700 border-gray-200'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+              {[
+                { id: 'all' as const, label: 'All' },
+                { id: 'under_3k' as const, label: 'Under ₹3k' },
+                { id: 'under_5k' as const, label: 'Under ₹5k' },
+                { id: 'under_7k' as const, label: 'Under ₹7k' },
+                { id: 'under_10k' as const, label: 'Under ₹10k' },
+                { id: 'above_10k' as const, label: 'Above ₹10k' },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setCatalogPriceTier(t.id)}
+                  className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold border transition ${
+                    catalogPriceTier === t.id
+                      ? 'bg-[#5B43EE] text-white border-[#5B43EE]'
+                      : 'bg-white text-gray-600 border-gray-200'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            {loadingCatalog ? (
+              <div className="py-12 text-center text-xs text-gray-500">
+                Loading {catalogCategory} designs...
+              </div>
+            ) : (
+              (() => {
+                const filtered = catalogItems.filter((item) => {
+                  const p = Number(item.numericPrice || 0);
+                  if (catalogPriceTier === 'all') return true;
+                  if (catalogPriceTier === 'under_3k') return p > 0 && p < 3000;
+                  if (catalogPriceTier === 'under_5k') return p > 0 && p < 5000;
+                  if (catalogPriceTier === 'under_7k') return p > 0 && p < 7000;
+                  if (catalogPriceTier === 'under_10k') return p > 0 && p < 10000;
+                  if (catalogPriceTier === 'above_10k') return p >= 10000;
+                  return true;
+                });
+                if (filtered.length === 0) {
+                  return (
+                    <div className="py-12 text-center space-y-2">
+                      <p className="text-xs text-gray-500">
+                        No {catalogCategory} designs found in this price range.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setCatalogPriceTier('all')}
+                        className="px-4 py-1.5 rounded-full bg-white border border-gray-200 text-xs font-semibold text-gray-700"
+                      >
+                        Show All Prices
+                      </button>
+                    </div>
+                  );
+                }
+                return (
+                  <div className="grid grid-cols-2 gap-3">
+                    {filtered.map((item) => (
+                      <div
+                        key={item.id}
+                        className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm flex flex-col"
+                      >
+                        <div className="aspect-[3/4] bg-gray-100 relative overflow-hidden">
+                          <img
+                            src={item.imageUrl}
+                            alt={item.title}
+                            className="w-full h-full object-cover"
+                          />
+                          {item.price && (
+                            <span className="absolute bottom-2 left-2 bg-black/75 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
+                              {item.price}
+                            </span>
+                          )}
+                        </div>
+                        <div className="p-2.5 flex-1 flex flex-col justify-between gap-2">
+                          <div>
+                            {item.sku && (
+                              <div className="text-[10px] font-semibold text-[#5B43EE]">
+                                {item.sku}
+                              </div>
+                            )}
+                            <div className="text-xs font-bold text-gray-900 line-clamp-2 leading-snug">
+                              {item.title}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEnquiryNotes('');
+                              setEnquiryPhotos([]);
+                              setEnquiryVoices([]);
+                              setDesignEnquiryItem(item);
+                            }}
+                            className="w-full py-1.5 rounded-full bg-[#5B43EE] text-white text-[11px] font-semibold hover:bg-[#4A34D4] transition"
+                          >
+                            Enquire Now
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()
+            )}
           </div>
         )}
         {/* WhatsApp Top Bar */}
@@ -2783,6 +3186,12 @@ export default function WhatsAppSimulatorPage() {
                           const data = await res.json();
                           if (data.success) {
                             setChangeOpen(false);
+                            if (isDirectMode) {
+                              setDirectNotice(
+                                `Change request saved on ${data.orderNumber} (${data.outfitLabel}). Sent to WhatsApp!`,
+                              );
+                              void loadCustomerOrders(waPhone);
+                            }
                             pushMessage({
                               sender: 'bot',
                               text: `✅ *Change Request Saved!*\nOrder: *${data.orderNumber}*\nOutfit: *${data.outfitLabel}*\n\nOur tailoring team has received your updated notes/media inside ${data.orderNumber}.`,
@@ -3113,6 +3522,9 @@ export default function WhatsAppSimulatorPage() {
                         const cleanNotes = enquiryNotes.trim();
                         const photoCount = enquiryPhotos.length;
                         setDesignEnquiryItem(null);
+                        if (isDirectMode) {
+                          setDirectSubmittedOrder(data.orderNumber);
+                        }
                         pushMessage({
                           sender: 'bot',
                           text: [
