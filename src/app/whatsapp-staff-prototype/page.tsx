@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Clock,
@@ -311,6 +311,7 @@ export default function WhatsAppStaffPrototypePage() {
   const [outfits, setOutfits] = useState<PrototypeOutfit[]>(INITIAL_OUTFITS);
   const [activeStaffId, setActiveStaffId] = useState<number>(102); // Default Meena (Aari)
   const [mobilePanel, setMobilePanel] = useState<'owner' | 'staff' | 'tracker'>('owner');
+  const [directTab, setDirectTab] = useState<'assign' | 'products' | 'orders' | null>(null);
 
   // Owner WhatsApp state
   const [ownerMessages, setOwnerMessages] = useState<SimMsg[]>([
@@ -653,9 +654,25 @@ export default function WhatsAppStaffPrototypePage() {
   const activeStaff = STAFF_LIST.find((s) => s.id === activeStaffId) || STAFF_LIST[1];
   const activeJobOutfit = jobSheet ? outfits.find((o) => o.id === jobSheet.outfitId) : null;
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    if (tab === 'assign') {
+      setDirectTab('assign');
+      setAssignOpen(true);
+    } else if (tab === 'products') {
+      setDirectTab('products');
+      setCatalogOpen(true);
+    } else if (tab === 'orders') {
+      setDirectTab('orders');
+      setOrderViewOpen(true);
+    }
+  }, []);
+
   return (
-    <div className="min-h-screen bg-[#0B141A] text-gray-900 p-3 md:p-5 flex flex-col gap-4">
+    <div className={directTab ? 'min-h-screen bg-white text-gray-900 flex flex-col' : 'min-h-screen bg-[#0B141A] text-gray-900 p-3 md:p-5 flex flex-col gap-4'}>
       {/* Prototype Banner */}
+      {!directTab && (
       <div className="max-w-7xl w-full mx-auto bg-[#111B21] border border-white/10 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-white">
         <div>
           <div className="flex items-center gap-2">
@@ -687,15 +704,19 @@ export default function WhatsAppStaffPrototypePage() {
           ))}
         </div>
       </div>
+      )}
 
       {/* 3-Column Interactive Prototype */}
-      <div className="max-w-7xl w-full mx-auto grid grid-cols-1 lg:grid-cols-3 gap-4 flex-1">
+      <div className={directTab ? 'w-full flex-1 flex flex-col' : 'max-w-7xl w-full mx-auto grid grid-cols-1 lg:grid-cols-3 gap-4 flex-1'}>
         {/* 1. OWNER WHATSAPP */}
         <div
-          className={`${
-            mobilePanel === 'owner' ? 'flex' : 'hidden lg:flex'
-          } flex-col h-[78dvh] min-h-[560px] bg-[#EFEAE2] rounded-[28px] border-[5px] border-[#202C33] overflow-hidden shadow-2xl relative`}
+          className={
+            directTab
+              ? 'flex flex-col min-h-screen w-full max-w-lg mx-auto bg-white relative'
+              : `${mobilePanel === 'owner' ? 'flex' : 'hidden lg:flex'} flex-col h-[78dvh] min-h-[560px] bg-[#EFEAE2] rounded-[28px] border-[5px] border-[#202C33] overflow-hidden shadow-2xl relative`
+          }
         >
+          {!directTab && (
           <header className="bg-[#075E54] text-white px-4 py-3 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-full bg-[#F6E08D] text-[#111B21] font-bold text-xs flex items-center justify-center">
@@ -711,6 +732,7 @@ export default function WhatsAppStaffPrototypePage() {
             </div>
             <Phone className="w-4 h-4 opacity-80" />
           </header>
+          )}
 
           <main className="flex-1 overflow-y-auto p-3 space-y-2.5">
             {ownerMessages.map((m) => (
@@ -1179,6 +1201,7 @@ export default function WhatsAppStaffPrototypePage() {
         </div>
 
         {/* 2. STAFF WHATSAPP + IN-APP JOB SHEET */}
+        {!directTab && (
         <div
           className={`${
             mobilePanel === 'staff' ? 'flex' : 'hidden lg:flex'
@@ -1435,8 +1458,10 @@ export default function WhatsAppStaffPrototypePage() {
             </div>
           )}
         </div>
+        )}
 
         {/* 3. LIVE TRACKING & STAGE PIPELINE */}
+        {!directTab && (
         <div
           className={`${
             mobilePanel === 'tracker' ? 'flex' : 'hidden lg:flex'
@@ -1537,6 +1562,7 @@ export default function WhatsAppStaffPrototypePage() {
             </div>
           </div>
         </div>
+        )}
       </div>
     </div>
   );
