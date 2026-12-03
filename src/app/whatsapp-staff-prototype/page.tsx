@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import DirectOwnerAssignView from './DirectOwnerAssignView';
 import {
   CheckCircle2,
   Clock,
@@ -668,6 +669,10 @@ export default function WhatsAppStaffPrototypePage() {
       setOrderViewOpen(true);
     }
   }, []);
+
+  if (directTab === 'assign') {
+    return <DirectOwnerAssignView />;
+  }
 
   return (
     <div className={directTab ? 'min-h-screen bg-white text-gray-900 flex flex-col' : 'min-h-screen bg-[#0B141A] text-gray-900 p-3 md:p-5 flex flex-col gap-4'}>
