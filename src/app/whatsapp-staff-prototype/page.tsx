@@ -973,56 +973,61 @@ export default function WhatsAppStaffPrototypePage() {
                 </div>
               </div>
 
-              <div className="flex-1 overflow-y-auto p-3.5 space-y-2.5 bg-[#F8F9FB]">
-                {PROTOTYPE_PRODUCTS.filter(
-                  (p) => catalogTab === 'All' || p.category === catalogTab,
-                ).map((p) => (
-                  <div
-                    key={p.id}
-                    className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs"
-                  >
-                    <div className="relative h-44 bg-gray-100 overflow-hidden">
-                      <img
-                        src={p.imageUrl}
-                        alt={p.title}
-                        className="w-full h-full object-cover"
-                      />
-                      <span className="absolute top-2.5 left-2.5 bg-black/70 text-white text-[10px] font-semibold px-2.5 py-0.5 rounded-full">
-                        {p.category}
-                      </span>
-                      <span className="absolute bottom-2.5 right-2.5 bg-emerald-600 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow">
-                        {p.price}
-                      </span>
-                    </div>
-                    <div className="p-3 space-y-2">
-                      <div>
-                        <span className="text-[10px] font-bold text-[#5B43EE]">{p.sku}</span>
-                        <div className="text-xs font-bold text-gray-900 mt-0.5">{p.title}</div>
-                        <p className="text-[11px] text-gray-500 mt-0.5 leading-snug">
-                          {p.description}
-                        </p>
+              <div className="flex-1 overflow-y-auto p-3 bg-[#F8F9FB]">
+                <div className="grid grid-cols-2 gap-2.5">
+                  {PROTOTYPE_PRODUCTS.filter(
+                    (p) => catalogTab === 'All' || p.category === catalogTab,
+                  ).map((p) => (
+                    <div
+                      key={p.id}
+                      className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs flex flex-col"
+                    >
+                      <div className="relative aspect-[4/3] bg-gray-100 overflow-hidden">
+                        <img
+                          src={p.imageUrl}
+                          alt={p.title}
+                          className="w-full h-full object-cover"
+                        />
                       </div>
-                      <div className="flex items-center gap-2 pt-0.5">
-                        <button
-                          type="button"
-                          onClick={() => handleCopyProduct(p)}
-                          className="flex-1 py-1.5 rounded-full border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-700 text-[11px] font-semibold flex items-center justify-center gap-1"
-                        >
-                          <Copy className="w-3 h-3" />
-                          {copiedProductId === p.id ? 'Copied ✓' : 'Copy Details'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleShareProductToCustomer(p)}
-                          className="flex-1 py-1.5 rounded-full bg-[#00A884] hover:bg-[#008F6F] text-white text-[11px] font-semibold flex items-center justify-center gap-1"
-                        >
-                          <Share2 className="w-3 h-3" />
-                          Share to Customer
-                        </button>
+                      <div className="p-2.5 flex-1 flex flex-col justify-between gap-2">
+                        <div>
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-[11px] font-bold text-emerald-700">
+                              {p.price}
+                            </span>
+                            <span className="text-[9px] font-bold text-[#5B43EE]">
+                              {p.sku}
+                            </span>
+                          </div>
+                          <div className="text-[11px] font-bold text-gray-900 mt-0.5 line-clamp-2 leading-tight">
+                            {p.title}
+                          </div>
+                          <p className="text-[10px] text-gray-500 mt-0.5 line-clamp-2 leading-snug">
+                            {p.description}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1.5 pt-0.5">
+                          <button
+                            type="button"
+                            onClick={() => handleCopyProduct(p)}
+                            className="flex-1 py-1.5 px-2 rounded-full border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-700 text-[10px] font-semibold flex items-center justify-center gap-1"
+                          >
+                            <Copy className="w-3 h-3" />
+                            {copiedProductId === p.id ? 'Copied' : 'Copy'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleShareProductToCustomer(p)}
+                            title="Share to Customer"
+                            className="w-7 h-7 shrink-0 rounded-full bg-[#00A884] hover:bg-[#008F6F] text-white flex items-center justify-center shadow-xs transition"
+                          >
+                            <Share2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             </div>
           )}
