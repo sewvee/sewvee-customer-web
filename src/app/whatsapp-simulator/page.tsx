@@ -31,7 +31,8 @@ import { FreeFormCropModal } from '@/components/FreeFormCropModal';
 type FlowScreenId =
   | 'WELCOME_CUSTOMER'
   | 'GARMENT_STYLE'
-  | 'NECK_DESIGN'
+  | 'FRONT_NECK'
+  | 'BACK_NECK'
   | 'SLEEVE_HOOK'
   | 'DELIVERY_CONFIRM';
 
@@ -162,9 +163,10 @@ const TERMS_LIST = [
 const STEP_LABELS: { id: FlowScreenId; num: number; label: string }[] = [
   { id: 'WELCOME_CUSTOMER', num: 1, label: 'Details' },
   { id: 'GARMENT_STYLE', num: 2, label: 'Garment' },
-  { id: 'NECK_DESIGN', num: 3, label: 'Neck' },
-  { id: 'SLEEVE_HOOK', num: 4, label: 'Sleeve & Hook' },
-  { id: 'DELIVERY_CONFIRM', num: 5, label: 'Review' },
+  { id: 'FRONT_NECK', num: 3, label: 'Front Neck' },
+  { id: 'BACK_NECK', num: 4, label: 'Back Neck' },
+  { id: 'SLEEVE_HOOK', num: 5, label: 'Sleeve & Hook' },
+  { id: 'DELIVERY_CONFIRM', num: 6, label: 'Review' },
 ];
 
 function createEmptyOutfit(seq: number): DraftOutfit {
@@ -1167,17 +1169,17 @@ export default function WhatsAppSimulatorPage() {
     const totalAttached = sectionPhotos.length + sectionVoices.length;
 
     return (
-      <div className="mt-2 rounded-2xl border border-slate-200 bg-slate-50/60 p-3 space-y-2.5">
+      <div className="mt-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-800">
             Reference Photo &amp; Voice Note
           </span>
           {totalAttached > 0 ? (
-            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+            <span className="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full">
               ✓ {totalAttached} Added
             </span>
           ) : (
-            <span className="text-[10px] font-semibold text-[#5B43EE] bg-[#5B43EE]/10 px-2 py-0.5 rounded-full">
+            <span className="text-[11px] font-semibold text-[#5B43EE] bg-[#5B43EE]/10 px-2.5 py-0.5 rounded-full">
               Recommended
             </span>
           )}
@@ -1187,12 +1189,12 @@ export default function WhatsAppSimulatorPage() {
           <label
             className={`flex flex-col items-center justify-center text-center gap-1.5 rounded-xl border-2 border-dashed px-2.5 py-3 cursor-pointer transition ${
               sectionPhotos.length > 0
-                ? 'border-emerald-300 bg-emerald-50/70 text-emerald-800'
-                : 'border-[#5B43EE]/40 bg-white hover:bg-[#F5F3FF] text-slate-800'
+                ? 'border-emerald-300 bg-emerald-50/70 text-emerald-900'
+                : 'border-[#5B43EE]/40 bg-white hover:bg-[#F5F3FF] text-slate-900'
             }`}
           >
             <span
-              className={`w-8 h-8 rounded-full flex items-center justify-center ${
+              className={`w-9 h-9 rounded-full flex items-center justify-center ${
                 sectionPhotos.length > 0
                   ? 'bg-emerald-100 text-emerald-700'
                   : 'bg-[#5B43EE]/10 text-[#5B43EE]'
@@ -1200,10 +1202,10 @@ export default function WhatsAppSimulatorPage() {
             >
               <Camera className="w-4 h-4" />
             </span>
-            <span className="text-xs font-bold leading-tight">
+            <span className="text-[13px] font-bold leading-tight">
               {sectionPhotos.length > 0 ? `Add Photo (${sectionPhotos.length})` : 'Upload Photo'}
             </span>
-            <span className="text-[10px] text-slate-500 leading-tight">
+            <span className="text-[11px] text-slate-600 leading-tight">
               {sectionPhotos.length > 0 ? 'Tap to add more' : 'Tap to attach design'}
             </span>
             <input
@@ -1223,12 +1225,12 @@ export default function WhatsAppSimulatorPage() {
               isRecordingHere
                 ? 'border-red-400 bg-red-50 text-red-700 animate-pulse'
                 : sectionVoices.length > 0
-                  ? 'border-emerald-300 bg-emerald-50/70 text-emerald-800'
-                  : 'border-slate-300 bg-white hover:bg-slate-50 text-slate-800'
+                  ? 'border-emerald-300 bg-emerald-50/70 text-emerald-900'
+                  : 'border-slate-300 bg-white hover:bg-slate-50 text-slate-900'
             }`}
           >
             <span
-              className={`w-8 h-8 rounded-full flex items-center justify-center ${
+              className={`w-9 h-9 rounded-full flex items-center justify-center ${
                 isRecordingHere
                   ? 'bg-red-100 text-red-600'
                   : sectionVoices.length > 0
@@ -1238,14 +1240,14 @@ export default function WhatsAppSimulatorPage() {
             >
               <Mic className="w-4 h-4" />
             </span>
-            <span className="text-xs font-bold leading-tight">
+            <span className="text-[13px] font-bold leading-tight">
               {isRecordingHere
                 ? `Stop (${Math.floor(recordingSeconds / 60)}:${String(recordingSeconds % 60).padStart(2, '0')})`
                 : sectionVoices.length > 0
                   ? `Record Voice (${sectionVoices.length})`
                   : 'Record Voice'}
             </span>
-            <span className="text-[10px] text-slate-500 leading-tight">
+            <span className="text-[11px] text-slate-600 leading-tight">
               {isRecordingHere
                 ? 'Tap to finish & save'
                 : sectionVoices.length > 0
@@ -1943,7 +1945,8 @@ export default function WhatsAppSimulatorPage() {
                     const order: FlowScreenId[] = [
                       'WELCOME_CUSTOMER',
                       'GARMENT_STYLE',
-                      'NECK_DESIGN',
+                      'FRONT_NECK',
+                      'BACK_NECK',
                       'SLEEVE_HOOK',
                       'DELIVERY_CONFIRM',
                     ];
@@ -1956,7 +1959,7 @@ export default function WhatsAppSimulatorPage() {
                   <ChevronLeft className="w-5 h-5" />
                 </button>
                 <div className="text-center">
-                  <div className="text-xs font-semibold text-gray-900">
+                  <div className="text-sm font-bold text-slate-900">
                     The Inba • Outfit {String(activeOutfit.sequence).padStart(2, '0')}
                   </div>
                 </div>
@@ -2034,12 +2037,12 @@ export default function WhatsAppSimulatorPage() {
                 const leftCount = totalSteps - currentStep.num;
                 return (
                   <div className="px-4 py-2.5 bg-white border-b border-gray-100 space-y-1.5">
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span className="font-semibold text-gray-800">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold text-slate-900">
                         Step {currentStep.num} of {totalSteps} •{' '}
                         <span className="text-[#5B43EE]">{currentStep.label}</span>
                       </span>
-                      <span className="text-gray-500 font-medium">
+                      <span className="text-slate-600 font-medium">
                         {leftCount === 0
                           ? 'Final Step'
                           : `${leftCount} step${leftCount > 1 ? 's' : ''} left`}
@@ -2266,128 +2269,126 @@ export default function WhatsAppSimulatorPage() {
                   </div>
                 )}
 
-                {flowScreen === 'NECK_DESIGN' && (
-                  <>
-                    {/* 1. FRONT NECK */}
-                    <div className="border border-gray-200 rounded-2xl p-3.5 space-y-2.5 bg-gray-50/70">
-                      <div className="flex items-center justify-between">
-                        <div className="text-xs font-semibold text-gray-900">
-                          1. Front Neck Design
-                        </div>
-                        <span className="text-[10px] text-gray-400">Tap to select</span>
+                {flowScreen === 'FRONT_NECK' && (
+                  <div className="border border-gray-200 rounded-2xl p-4 space-y-3 bg-gray-50/70">
+                    <div className="flex items-center justify-between">
+                      <div className="text-sm font-bold text-slate-900">
+                        Front Neck Design
                       </div>
-                      <div className="grid grid-cols-3 gap-2">
-                        {FRONT_NECK_OPTIONS.map((opt) => {
-                          const selected = activeOutfit.frontNeckStyle === opt.id;
-                          return (
-                            <button
-                              key={opt.id}
-                              type="button"
-                              onClick={() => updateActiveOutfit({ frontNeckStyle: opt.id })}
-                              className={`relative border rounded-xl p-2 text-center transition bg-white ${
-                                selected
-                                  ? 'border-2 border-[#5B43EE] bg-[#F3F1FF] shadow-xs'
-                                  : 'border-gray-200 hover:border-gray-300'
-                              }`}
-                            >
-                              {selected && (
-                                <span className="z-10 absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-[#5B43EE] text-white flex items-center justify-center shadow-xs">
-                                  <Check className="w-3 h-3 stroke-[2.5]" />
-                                </span>
-                              )}
-                              <div className="w-20 h-20 mx-auto overflow-hidden flex items-center justify-center pointer-events-none">
-                                <img
-                                  src={opt.img}
-                                  alt={opt.title}
-                                  className="w-20 h-20 object-contain"
-                                />
-                              </div>
-                              <div className="text-[10.5px] font-medium mt-1 leading-tight text-gray-800">
-                                {opt.title}
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                      {activeOutfit.frontNeckStyle === 'OTHERS' && (
-                        <input
-                          type="text"
-                          value={activeOutfit.frontNeckCustom || ''}
-                          onChange={(e) => updateActiveOutfit({ frontNeckCustom: e.target.value })}
-                          placeholder="Name your Custom Front Neck Style..."
-                          className="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-white outline-none focus:border-[#5B43EE]"
-                        />
-                      )}
-                      <textarea
-                        rows={2}
-                        value={activeOutfit.frontNeckNotes || ''}
-                        onChange={(e) => updateActiveOutfit({ frontNeckNotes: e.target.value })}
-                        placeholder="Front neck description / depth notes..."
-                        className="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-white outline-none focus:border-[#5B43EE]"
-                      />
-                      {renderSectionMediaControls('FRONT_NECK')}
+                      <span className="text-xs font-medium text-slate-500">Tap to select</span>
                     </div>
+                    <div className="grid grid-cols-3 gap-2.5">
+                      {FRONT_NECK_OPTIONS.map((opt) => {
+                        const selected = activeOutfit.frontNeckStyle === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => updateActiveOutfit({ frontNeckStyle: opt.id })}
+                            className={`relative border rounded-xl p-2 text-center transition bg-white ${
+                              selected
+                                ? 'border-2 border-[#5B43EE] bg-[#F3F1FF] shadow-xs'
+                                : 'border-gray-200 hover:border-gray-300'
+                            }`}
+                          >
+                            {selected && (
+                              <span className="z-10 absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-[#5B43EE] text-white flex items-center justify-center shadow-xs">
+                                <Check className="w-3 h-3 stroke-[2.5]" />
+                              </span>
+                            )}
+                            <div className="w-20 h-20 mx-auto overflow-hidden flex items-center justify-center pointer-events-none">
+                              <img
+                                src={opt.img}
+                                alt={opt.title}
+                                className="w-20 h-20 object-contain"
+                              />
+                            </div>
+                            <div className="text-xs font-semibold mt-1.5 leading-snug text-slate-800">
+                              {opt.title}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {activeOutfit.frontNeckStyle === 'OTHERS' && (
+                      <input
+                        type="text"
+                        value={activeOutfit.frontNeckCustom || ''}
+                        onChange={(e) => updateActiveOutfit({ frontNeckCustom: e.target.value })}
+                        placeholder="Name your Custom Front Neck Style..."
+                        className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 bg-white outline-none focus:border-[#5B43EE]"
+                      />
+                    )}
+                    <textarea
+                      rows={2}
+                      value={activeOutfit.frontNeckNotes || ''}
+                      onChange={(e) => updateActiveOutfit({ frontNeckNotes: e.target.value })}
+                      placeholder="Front neck description / depth notes..."
+                      className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 bg-white outline-none focus:border-[#5B43EE]"
+                    />
+                    {renderSectionMediaControls('FRONT_NECK')}
+                  </div>
+                )}
 
-                    {/* 2. BACK NECK */}
-                    <div className="border border-gray-200 rounded-2xl p-3.5 space-y-2.5 bg-gray-50/70">
-                      <div className="flex items-center justify-between">
-                        <div className="text-xs font-semibold text-gray-900">
-                          2. Back Neck Design
-                        </div>
-                        <span className="text-[10px] text-gray-400">Tap to select</span>
+                {flowScreen === 'BACK_NECK' && (
+                  <div className="border border-gray-200 rounded-2xl p-4 space-y-3 bg-gray-50/70">
+                    <div className="flex items-center justify-between">
+                      <div className="text-sm font-bold text-slate-900">
+                        Back Neck Design
                       </div>
-                      <div className="grid grid-cols-3 gap-2">
-                        {BACK_NECK_OPTIONS.map((opt) => {
-                          const selected = activeOutfit.backNeckStyle === opt.id;
-                          return (
-                            <button
-                              key={opt.id}
-                              type="button"
-                              onClick={() => updateActiveOutfit({ backNeckStyle: opt.id })}
-                              className={`relative border rounded-xl p-2 text-center transition bg-white ${
-                                selected
-                                  ? 'border-2 border-[#5B43EE] bg-[#F3F1FF] shadow-xs'
-                                  : 'border-gray-200 hover:border-gray-300'
-                              }`}
-                            >
-                              {selected && (
-                                <span className="z-10 absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-[#5B43EE] text-white flex items-center justify-center shadow-xs">
-                                  <Check className="w-3 h-3 stroke-[2.5]" />
-                                </span>
-                              )}
-                              <div className="w-20 h-20 mx-auto overflow-hidden flex items-center justify-center pointer-events-none">
-                                <img
-                                  src={opt.img}
-                                  alt={opt.title}
-                                  className="w-20 h-20 object-contain scale-105"
-                                />
-                              </div>
-                              <div className="text-[10.5px] font-medium mt-1 leading-tight text-gray-800">
-                                {opt.title}
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                      {activeOutfit.backNeckStyle === 'OTHERS' && (
-                        <input
-                          type="text"
-                          value={activeOutfit.backNeckCustom || ''}
-                          onChange={(e) => updateActiveOutfit({ backNeckCustom: e.target.value })}
-                          placeholder="Name your Custom Back Neck Style..."
-                          className="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-white outline-none focus:border-[#5B43EE]"
-                        />
-                      )}
-                      <textarea
-                        rows={2}
-                        value={activeOutfit.backNeckNotes || ''}
-                        onChange={(e) => updateActiveOutfit({ backNeckNotes: e.target.value })}
-                        placeholder="Back neck description / dori / knot notes..."
-                        className="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-white outline-none focus:border-[#5B43EE]"
-                      />
-                      {renderSectionMediaControls('BACK_NECK')}
+                      <span className="text-xs font-medium text-slate-500">Tap to select</span>
                     </div>
-                  </>
+                    <div className="grid grid-cols-3 gap-2.5">
+                      {BACK_NECK_OPTIONS.map((opt) => {
+                        const selected = activeOutfit.backNeckStyle === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => updateActiveOutfit({ backNeckStyle: opt.id })}
+                            className={`relative border rounded-xl p-2 text-center transition bg-white ${
+                              selected
+                                ? 'border-2 border-[#5B43EE] bg-[#F3F1FF] shadow-xs'
+                                : 'border-gray-200 hover:border-gray-300'
+                            }`}
+                          >
+                            {selected && (
+                              <span className="z-10 absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-[#5B43EE] text-white flex items-center justify-center shadow-xs">
+                                <Check className="w-3 h-3 stroke-[2.5]" />
+                              </span>
+                            )}
+                            <div className="w-20 h-20 mx-auto overflow-hidden flex items-center justify-center pointer-events-none">
+                              <img
+                                src={opt.img}
+                                alt={opt.title}
+                                className="w-20 h-20 object-contain scale-105"
+                              />
+                            </div>
+                            <div className="text-xs font-semibold mt-1.5 leading-snug text-slate-800">
+                              {opt.title}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {activeOutfit.backNeckStyle === 'OTHERS' && (
+                      <input
+                        type="text"
+                        value={activeOutfit.backNeckCustom || ''}
+                        onChange={(e) => updateActiveOutfit({ backNeckCustom: e.target.value })}
+                        placeholder="Name your Custom Back Neck Style..."
+                        className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 bg-white outline-none focus:border-[#5B43EE]"
+                      />
+                    )}
+                    <textarea
+                      rows={2}
+                      value={activeOutfit.backNeckNotes || ''}
+                      onChange={(e) => updateActiveOutfit({ backNeckNotes: e.target.value })}
+                      placeholder="Back neck description / dori / knot notes..."
+                      className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 bg-white outline-none focus:border-[#5B43EE]"
+                    />
+                    {renderSectionMediaControls('BACK_NECK')}
+                  </div>
                 )}
 
                 {flowScreen === 'SLEEVE_HOOK' && (
@@ -2835,8 +2836,9 @@ export default function WhatsAppSimulatorPage() {
                       const prevMap: Record<FlowScreenId, FlowScreenId> = {
                         WELCOME_CUSTOMER: 'WELCOME_CUSTOMER',
                         GARMENT_STYLE: 'WELCOME_CUSTOMER',
-                        NECK_DESIGN: 'GARMENT_STYLE',
-                        SLEEVE_HOOK: 'NECK_DESIGN',
+                        FRONT_NECK: 'GARMENT_STYLE',
+                        BACK_NECK: 'FRONT_NECK',
+                        SLEEVE_HOOK: 'BACK_NECK',
                         DELIVERY_CONFIRM: 'SLEEVE_HOOK',
                       };
                       setFlowScreen(prevMap[flowScreen]);
@@ -2852,8 +2854,9 @@ export default function WhatsAppSimulatorPage() {
                     onClick={() => {
                       const nextMap: Record<FlowScreenId, FlowScreenId> = {
                         WELCOME_CUSTOMER: 'GARMENT_STYLE',
-                        GARMENT_STYLE: 'NECK_DESIGN',
-                        NECK_DESIGN: 'SLEEVE_HOOK',
+                        GARMENT_STYLE: 'FRONT_NECK',
+                        FRONT_NECK: 'BACK_NECK',
+                        BACK_NECK: 'SLEEVE_HOOK',
                         SLEEVE_HOOK: 'DELIVERY_CONFIRM',
                         DELIVERY_CONFIRM: 'DELIVERY_CONFIRM',
                       };
