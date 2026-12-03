@@ -86,6 +86,8 @@ interface CatalogProduct {
   title: string;
   category: 'Pattern Blouse' | 'Embroidery Blouse' | 'Bridal Aari';
   price: string;
+  imageUrl: string;
+  description: string;
   url: string;
 }
 
@@ -96,6 +98,8 @@ const PROTOTYPE_PRODUCTS: CatalogProduct[] = [
     title: 'Mint Green Floral Cut-Out Pattern Blouse',
     category: 'Pattern Blouse',
     price: '₹2,450',
+    imageUrl: '/blouse_necks/neck_27.jpg',
+    description: 'Princess cut with custom cut-out back neck & elbow sleeves.',
     url: 'https://theinba.com/products/mint-green-floral-cut-out-blouse',
   },
   {
@@ -104,6 +108,8 @@ const PROTOTYPE_PRODUCTS: CatalogProduct[] = [
     title: 'Royal Boat Neck Contrast Piping Blouse',
     category: 'Pattern Blouse',
     price: '₹2,850',
+    imageUrl: '/blouse_necks/close_neck.png',
+    description: 'Boat front neck with keyhole back & contrast potli finish.',
     url: 'https://theinba.com/products/royal-boat-neck-blouse',
   },
   {
@@ -112,6 +118,8 @@ const PROTOTYPE_PRODUCTS: CatalogProduct[] = [
     title: 'Peacock Feather Aari Work Blouse',
     category: 'Embroidery Blouse',
     price: '₹4,600',
+    imageUrl: '/blouse_necks/neck_6.jpg',
+    description: 'Hand-crafted peacock motif in silk thread & antique beads.',
     url: 'https://theinba.com/products/peacock-feather-aari-blouse',
   },
   {
@@ -120,6 +128,8 @@ const PROTOTYPE_PRODUCTS: CatalogProduct[] = [
     title: 'Antique Gold Cutdana Sleeve Work Blouse',
     category: 'Embroidery Blouse',
     price: '₹6,800',
+    imageUrl: '/blouse_necks/back_square_neck.png',
+    description: 'Rich cutdana & sugar-bead border across sleeves and back.',
     url: 'https://theinba.com/products/antique-gold-cutdana-blouse',
   },
   {
@@ -128,6 +138,8 @@ const PROTOTYPE_PRODUCTS: CatalogProduct[] = [
     title: 'Grand Bridal Zardosi & Maggam Work Blouse',
     category: 'Bridal Aari',
     price: '₹12,500',
+    imageUrl: '/real_blouse_neck_designs_reference.jpg',
+    description: 'Full bridal zardosi, kundan & maggam work with custom tassels.',
     url: 'https://theinba.com/products/grand-bridal-zardosi-blouse',
   },
 ];
@@ -967,36 +979,47 @@ export default function WhatsAppStaffPrototypePage() {
                 ).map((p) => (
                   <div
                     key={p.id}
-                    className="bg-white rounded-2xl border border-gray-200 p-3 space-y-2 shadow-xs"
+                    className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <span className="text-[10px] font-bold text-[#5B43EE]">
-                          {p.sku} • {p.category}
-                        </span>
-                        <div className="text-xs font-bold text-gray-900 mt-0.5">{p.title}</div>
-                      </div>
-                      <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full shrink-0">
+                    <div className="relative h-44 bg-gray-100 overflow-hidden">
+                      <img
+                        src={p.imageUrl}
+                        alt={p.title}
+                        className="w-full h-full object-cover"
+                      />
+                      <span className="absolute top-2.5 left-2.5 bg-black/70 text-white text-[10px] font-semibold px-2.5 py-0.5 rounded-full">
+                        {p.category}
+                      </span>
+                      <span className="absolute bottom-2.5 right-2.5 bg-emerald-600 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow">
                         {p.price}
                       </span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleCopyProduct(p)}
-                        className="flex-1 py-1.5 rounded-full border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-700 text-[11px] font-semibold flex items-center justify-center gap-1"
-                      >
-                        <Copy className="w-3 h-3" />
-                        {copiedProductId === p.id ? 'Copied ✓' : 'Copy Details'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleShareProductToCustomer(p)}
-                        className="flex-1 py-1.5 rounded-full bg-[#00A884] hover:bg-[#008F6F] text-white text-[11px] font-semibold flex items-center justify-center gap-1"
-                      >
-                        <Share2 className="w-3 h-3" />
-                        Share to Customer
-                      </button>
+                    <div className="p-3 space-y-2">
+                      <div>
+                        <span className="text-[10px] font-bold text-[#5B43EE]">{p.sku}</span>
+                        <div className="text-xs font-bold text-gray-900 mt-0.5">{p.title}</div>
+                        <p className="text-[11px] text-gray-500 mt-0.5 leading-snug">
+                          {p.description}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 pt-0.5">
+                        <button
+                          type="button"
+                          onClick={() => handleCopyProduct(p)}
+                          className="flex-1 py-1.5 rounded-full border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-700 text-[11px] font-semibold flex items-center justify-center gap-1"
+                        >
+                          <Copy className="w-3 h-3" />
+                          {copiedProductId === p.id ? 'Copied ✓' : 'Copy Details'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleShareProductToCustomer(p)}
+                          className="flex-1 py-1.5 rounded-full bg-[#00A884] hover:bg-[#008F6F] text-white text-[11px] font-semibold flex items-center justify-center gap-1"
+                        >
+                          <Share2 className="w-3 h-3" />
+                          Share to Customer
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))}
