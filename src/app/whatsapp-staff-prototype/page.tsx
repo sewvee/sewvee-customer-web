@@ -39,12 +39,12 @@ interface PrototypeOutfit {
   outfitTitle: string;
   dueDate: string;
   urgency: 'STANDARD' | 'URGENT';
-  measurements: string;
-  neckSpec: string;
-  sleeveHookSpec: string;
-  embroiderySpec: string;
-  cuttingSpec: string;
-  photoLabel: string;
+  measurements: { label: string; value: string }[];
+  neckSpec: { label: string; value: string }[];
+  sleeveHookSpec: { label: string; value: string }[];
+  embroiderySpec: { label: string; value: string }[];
+  cuttingSpec: { label: string; value: string }[];
+  photos: { label: string; url: string }[];
   assignments: Record<
     StaffRole,
     {
@@ -155,12 +155,34 @@ const INITIAL_OUTFITS: PrototypeOutfit[] = [
     outfitTitle: 'Outfit 1 • Bridal Blouse',
     dueDate: '10 Dec 2026',
     urgency: 'URGENT',
-    measurements: 'Chest: 36" • Waist: 30" • Length: 14.5" • Shoulder: 14" • Sleeve: 10.5"',
-    neckSpec: 'Front: Sweetheart (7.5") • Back: Deep Pot Neck with Dori (9.5")',
-    sleeveHookSpec: 'Elbow Sleeve (10.5") • Back Hook • Padded',
-    embroiderySpec: 'Heavy Antique Gold Zardosi + Cutdana border on sleeves & back neck',
-    cuttingSpec: 'Princess cut • Silk Cotton lining included • 1.2m bridal tissue silk',
-    photoLabel: 'Bridal Pot Neck Reference.jpg',
+    measurements: [
+      { label: 'Chest', value: '36"' },
+      { label: 'Waist', value: '30"' },
+      { label: 'Length', value: '14.5"' },
+      { label: 'Shoulder', value: '14"' },
+      { label: 'Sleeve', value: '10.5"' },
+      { label: 'Armhole', value: '16"' },
+    ],
+    neckSpec: [
+      { label: 'Front Neck', value: 'Sweetheart (7.5")' },
+      { label: 'Back Neck', value: 'Deep Pot Neck with Dori (9.5")' },
+    ],
+    sleeveHookSpec: [
+      { label: 'Sleeve', value: 'Elbow Sleeve (10.5")' },
+      { label: 'Fastening', value: 'Back Hook • Padded' },
+    ],
+    embroiderySpec: [
+      { label: 'Work Type', value: 'Heavy Antique Gold Zardosi + Cutdana' },
+      { label: 'Placement', value: 'Sleeves & Back Neck Border' },
+    ],
+    cuttingSpec: [
+      { label: 'Cut Style', value: 'Princess Cut' },
+      { label: 'Lining & Fabric', value: 'Silk Cotton lining • 1.2m bridal tissue silk' },
+    ],
+    photos: [
+      { label: 'Bridal Pot Neck', url: '/blouse_necks/neck_6.jpg' },
+      { label: 'Sleeve Border Ref', url: '/blouse_necks/neck_27.jpg' },
+    ],
     assignments: {
       CUTTING: { staffId: null, staffName: null, status: 'UNASSIGNED', note: '', updatedAt: null },
       EMBROIDERY: { staffId: null, staffName: null, status: 'UNASSIGNED', note: '', updatedAt: null },
@@ -174,12 +196,34 @@ const INITIAL_OUTFITS: PrototypeOutfit[] = [
     outfitTitle: 'Outfit 2 • Pattern Blouse',
     dueDate: '12 Dec 2026',
     urgency: 'STANDARD',
-    measurements: 'Chest: 36" • Waist: 30" • Length: 14" • Shoulder: 14" • Sleeve: 6"',
-    neckSpec: 'Front: Boat Neck (3.5") • Back: Keyhole Cutout',
-    sleeveHookSpec: 'Short Puff Sleeve • Side Concealed Zip',
-    embroiderySpec: 'No embroidery — piping & contrast potli buttons only',
-    cuttingSpec: 'Boat neck darted cut • Pure cotton lining',
-    photoLabel: 'Boat Keyhole Pattern.jpg',
+    measurements: [
+      { label: 'Chest', value: '36"' },
+      { label: 'Waist', value: '30"' },
+      { label: 'Length', value: '14"' },
+      { label: 'Shoulder', value: '14"' },
+      { label: 'Sleeve', value: '6"' },
+      { label: 'Armhole', value: '15.5"' },
+    ],
+    neckSpec: [
+      { label: 'Front Neck', value: 'Boat Neck (3.5")' },
+      { label: 'Back Neck', value: 'Keyhole Cutout' },
+    ],
+    sleeveHookSpec: [
+      { label: 'Sleeve', value: 'Short Puff Sleeve' },
+      { label: 'Fastening', value: 'Side Concealed Zip' },
+    ],
+    embroiderySpec: [
+      { label: 'Work Type', value: 'No embroidery' },
+      { label: 'Finish', value: 'Contrast piping & potli buttons' },
+    ],
+    cuttingSpec: [
+      { label: 'Cut Style', value: 'Boat neck darted cut' },
+      { label: 'Lining & Fabric', value: 'Pure cotton lining included' },
+    ],
+    photos: [
+      { label: 'Boat Keyhole Pattern', url: '/blouse_necks/close_neck.png' },
+      { label: 'Back Cutout Ref', url: '/blouse_necks/back_square_neck.png' },
+    ],
     assignments: {
       CUTTING: { staffId: 101, staffName: 'Ravi Kumar', status: 'COMPLETED', note: 'Cut ready on Rack B', updatedAt: '10:15 AM' },
       EMBROIDERY: { staffId: null, staffName: null, status: 'UNASSIGNED', note: '', updatedAt: null },
@@ -193,12 +237,33 @@ const INITIAL_OUTFITS: PrototypeOutfit[] = [
     outfitTitle: 'Outfit 1 • Designer Blouse',
     dueDate: '14 Dec 2026',
     urgency: 'STANDARD',
-    measurements: 'Chest: 34" • Waist: 28" • Length: 14" • Sleeve: 11"',
-    neckSpec: 'Front: Normal U-Neck • Back: Pot Neck',
-    sleeveHookSpec: 'Elbow Length (10–11 in) • Side Concealed Zipper',
-    embroiderySpec: 'Minimal stone & bead border along sleeve hem',
-    cuttingSpec: 'Sample measurement blouse attached — match armhole exactly',
-    photoLabel: 'Sample Measurement Garment.jpg',
+    measurements: [
+      { label: 'Chest', value: '34"' },
+      { label: 'Waist', value: '28"' },
+      { label: 'Length', value: '14"' },
+      { label: 'Shoulder', value: '13.5"' },
+      { label: 'Sleeve', value: '11"' },
+      { label: 'Armhole', value: '15"' },
+    ],
+    neckSpec: [
+      { label: 'Front Neck', value: 'Normal U-Neck' },
+      { label: 'Back Neck', value: 'Pot Neck' },
+    ],
+    sleeveHookSpec: [
+      { label: 'Sleeve', value: 'Elbow Length (10–11 in)' },
+      { label: 'Fastening', value: 'Side Concealed Zipper' },
+    ],
+    embroiderySpec: [
+      { label: 'Work Type', value: 'Minimal stone & bead border' },
+      { label: 'Placement', value: 'Sleeve hem' },
+    ],
+    cuttingSpec: [
+      { label: 'Cut Style', value: 'Sample measurement blouse attached' },
+      { label: 'Note', value: 'Match sample armhole & chest exactly' },
+    ],
+    photos: [
+      { label: 'Sample Measurement Garment', url: '/real_blouse_neck_designs_reference.jpg' },
+    ],
     assignments: {
       CUTTING: { staffId: null, staffName: null, status: 'UNASSIGNED', note: '', updatedAt: null },
       EMBROIDERY: { staffId: null, staffName: null, status: 'UNASSIGNED', note: '', updatedAt: null },
@@ -206,6 +271,37 @@ const INITIAL_OUTFITS: PrototypeOutfit[] = [
     },
   },
 ];
+
+function renderWaText(text: string) {
+  return text.split('\n').map((line, lineIdx) => {
+    const parts = line.split(/(\*[^*]+\*|_[^_]+_)/g);
+    return (
+      <div key={lineIdx} className={line === '' ? 'h-2' : ''}>
+        {parts.map((part, pIdx) => {
+          if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+            return (
+              <strong key={pIdx} className="font-semibold text-[#111B21]">
+                {part.slice(1, -1)}
+              </strong>
+            );
+          }
+          if (part.startsWith('_') && part.endsWith('_') && part.length > 2) {
+            return (
+              <em key={pIdx} className="italic text-gray-600">
+                {part.slice(1, -1)}
+              </em>
+            );
+          }
+          return (
+            <span key={pIdx} className="text-gray-700 font-normal">
+              {part}
+            </span>
+          );
+        })}
+      </div>
+    );
+  });
+}
 
 export default function WhatsAppStaffPrototypePage() {
   const [outfits, setOutfits] = useState<PrototypeOutfit[]>(INITIAL_OUTFITS);
@@ -263,6 +359,7 @@ export default function WhatsAppStaffPrototypePage() {
     role: StaffRole;
     staffId: number;
   } | null>(null);
+  const [previewPhoto, setPreviewPhoto] = useState<{ label: string; url: string } | null>(null);
 
   // Timeline tracking log
   const [trackingLogs, setTrackingLogs] = useState<
@@ -601,7 +698,7 @@ export default function WhatsAppStaffPrototypePage() {
                         : 'bg-white text-[#111B21] rounded-tl-sm'
                     }`}
                   >
-                    <div className="whitespace-pre-line leading-relaxed">{m.text}</div>
+                    <div className="leading-relaxed">{renderWaText(m.text)}</div>
                     {m.menuButtons && (
                       <div className="space-y-1.5 pt-1 border-t border-gray-100">
                         {m.menuButtons.map((btn) => (
@@ -865,14 +962,24 @@ export default function WhatsAppStaffPrototypePage() {
                           })}
                         </div>
 
-                        <div className="bg-white rounded-2xl border border-gray-200 p-3.5 space-y-1.5 text-xs text-gray-700">
-                          <div className="text-[11px] font-bold text-gray-500 uppercase">
+                        <div className="bg-white rounded-2xl border border-gray-200 p-3.5 space-y-2 text-xs">
+                          <div className="text-[11px] font-bold text-gray-900 uppercase">
                             Specifications
                           </div>
-                          <div><strong>Measurements:</strong> {ord.measurements}</div>
-                          <div><strong>Neck:</strong> {ord.neckSpec}</div>
-                          <div><strong>Sleeve &amp; Hook:</strong> {ord.sleeveHookSpec}</div>
-                          <div><strong>Embroidery:</strong> {ord.embroiderySpec}</div>
+                          <div className="grid grid-cols-3 gap-1.5">
+                            {ord.measurements.map((m) => (
+                              <div key={m.label} className="rounded-xl bg-gray-50 border border-gray-100 p-2">
+                                <div className="text-[10px] font-bold text-gray-900">{m.label}</div>
+                                <div className="text-xs font-normal text-gray-600">{m.value}</div>
+                              </div>
+                            ))}
+                          </div>
+                          {[...ord.neckSpec, ...ord.sleeveHookSpec, ...ord.embroiderySpec].map((row) => (
+                            <div key={row.label} className="flex items-start justify-between gap-2 pt-1 border-t border-gray-100">
+                              <span className="font-semibold text-gray-900">{row.label}</span>
+                              <span className="font-normal text-gray-600 text-right">{row.value}</span>
+                            </div>
+                          ))}
                         </div>
                       </div>
                     );
@@ -1091,7 +1198,7 @@ export default function WhatsAppStaffPrototypePage() {
                         : 'bg-white text-[#111B21] rounded-tl-sm'
                     }`}
                   >
-                    <div className="whitespace-pre-line leading-relaxed">{m.text}</div>
+                    <div className="leading-relaxed">{renderWaText(m.text)}</div>
                     {m.ctaLabel && m.onCta && (
                       <button
                         type="button"
@@ -1115,43 +1222,57 @@ export default function WhatsAppStaffPrototypePage() {
           {/* Staff In-App Browser: Role-Filtered Job Sheet */}
           {jobSheet && activeJobOutfit && (
             <div className="absolute inset-0 bg-white z-20 flex flex-col">
-              <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between bg-[#111B21] text-white">
+              <div className="px-3 py-3 border-b border-gray-200 flex items-center justify-between gap-2 bg-[#111B21] text-white shrink-0">
                 <button
                   type="button"
                   onClick={() => setJobSheet(null)}
-                  className="flex items-center gap-1 text-xs text-white/80 hover:text-white"
+                  className="flex items-center gap-1 text-xs text-white/80 hover:text-white shrink-0"
                 >
                   <ArrowLeft className="w-4 h-4" /> Back
                 </button>
-                <div className="text-xs font-bold">
+                <div className="text-xs font-bold truncate">
                   {activeJobOutfit.orderNumber} • {ROLE_LABELS[jobSheet.role]}
                 </div>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/15">
+                <span
+                  className={`text-[9px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                    activeJobOutfit.urgency === 'URGENT'
+                      ? 'bg-red-500/25 text-red-200'
+                      : 'bg-white/15 text-white'
+                  }`}
+                >
                   {activeJobOutfit.urgency}
                 </span>
               </div>
 
-              <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#F8F9FB]">
-                <div className="bg-white rounded-2xl border border-gray-200 p-3.5 space-y-1">
-                  <div className="text-[11px] font-bold text-[#5B43EE] uppercase">
+              <div className="flex-1 overflow-y-auto p-3.5 space-y-3 bg-[#F8F9FB]">
+                <div className="bg-white rounded-2xl border border-gray-200 p-3.5 space-y-1.5 shadow-xs">
+                  <div className="text-[10px] font-bold text-[#5B43EE] uppercase tracking-wider">
                     Assigned Job Sheet
                   </div>
                   <div className="text-sm font-bold text-gray-900">
                     {activeJobOutfit.outfitTitle}
                   </div>
-                  <div className="text-xs text-gray-500">
-                    Customer: {activeJobOutfit.customerName} • Due: {activeJobOutfit.dueDate}
+                  <div className="flex items-center justify-between text-xs pt-0.5">
+                    <span className="font-semibold text-gray-900">Customer</span>
+                    <span className="text-gray-500 font-normal">{activeJobOutfit.customerName}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-gray-900">Due Date</span>
+                    <span className="text-gray-500 font-normal">{activeJobOutfit.dueDate}</span>
                   </div>
                   {activeJobOutfit.assignments[jobSheet.role].note && (
-                    <div className="mt-2 rounded-xl bg-amber-50 border border-amber-200 p-2 text-xs text-amber-900">
-                      <strong>Owner Note:</strong> {activeJobOutfit.assignments[jobSheet.role].note}
+                    <div className="mt-2 rounded-xl bg-amber-50 border border-amber-200 p-2.5 text-xs">
+                      <div className="font-bold text-gray-900">Owner Note</div>
+                      <div className="text-gray-600 font-normal mt-0.5">
+                        {activeJobOutfit.assignments[jobSheet.role].note}
+                      </div>
                     </div>
                   )}
                 </div>
 
-                {/* Role-specific specs */}
-                <div className="bg-white rounded-2xl border border-gray-200 p-3.5 space-y-2 text-xs">
-                  <div className="font-bold text-gray-900 flex items-center gap-1.5">
+                {/* Clean Measurement Boxes */}
+                <div className="bg-white rounded-2xl border border-gray-200 p-3.5 space-y-2.5 shadow-xs">
+                  <div className="text-xs font-bold text-gray-900 flex items-center gap-1.5">
                     {jobSheet.role === 'CUTTING' ? (
                       <Scissors className="w-4 h-4 text-[#5B43EE]" />
                     ) : jobSheet.role === 'EMBROIDERY' ? (
@@ -1159,36 +1280,85 @@ export default function WhatsAppStaffPrototypePage() {
                     ) : (
                       <ClipboardList className="w-4 h-4 text-[#5B43EE]" />
                     )}
-                    {ROLE_LABELS[jobSheet.role]} Details
+                    Measurements
                   </div>
-                  <div className="p-2.5 rounded-xl bg-gray-50 text-gray-700">
-                    <strong>Measurements:</strong> {activeJobOutfit.measurements}
+                  <div className="grid grid-cols-3 gap-2">
+                    {activeJobOutfit.measurements.map((m) => (
+                      <div
+                        key={m.label}
+                        className="rounded-xl border border-gray-200 bg-[#F8FAFC] px-2.5 py-2 text-center"
+                      >
+                        <div className="text-[10px] font-bold text-gray-900">{m.label}</div>
+                        <div className="text-xs font-medium text-gray-500 mt-0.5">{m.value}</div>
+                      </div>
+                    ))}
                   </div>
-                  {jobSheet.role === 'CUTTING' && (
-                    <div className="p-2.5 rounded-xl bg-gray-50 text-gray-700">
-                      <strong>Cutting &amp; Fabric:</strong> {activeJobOutfit.cuttingSpec}
+                </div>
+
+                {/* Role-specific Question (Dark) / Answer (Lighter) Boxes */}
+                <div className="bg-white rounded-2xl border border-gray-200 p-3.5 space-y-2 shadow-xs">
+                  <div className="text-xs font-bold text-gray-900">
+                    {ROLE_LABELS[jobSheet.role]} Specifications
+                  </div>
+                  {(jobSheet.role === 'CUTTING'
+                    ? activeJobOutfit.cuttingSpec
+                    : jobSheet.role === 'EMBROIDERY'
+                      ? activeJobOutfit.embroiderySpec
+                      : [...activeJobOutfit.neckSpec, ...activeJobOutfit.sleeveHookSpec]
+                  ).map((row) => (
+                    <div
+                      key={row.label}
+                      className="rounded-xl bg-[#F8FAFC] border border-gray-100 p-2.5 flex items-start justify-between gap-3 text-xs"
+                    >
+                      <span className="font-bold text-gray-900 shrink-0">{row.label}</span>
+                      <span className="font-normal text-gray-500 text-right">{row.value}</span>
                     </div>
-                  )}
-                  {jobSheet.role === 'EMBROIDERY' && (
-                    <div className="p-2.5 rounded-xl bg-purple-50 text-purple-900">
-                      <strong>Embroidery / Aari Spec:</strong> {activeJobOutfit.embroiderySpec}
-                    </div>
-                  )}
-                  {jobSheet.role === 'TAILOR' && (
-                    <>
-                      <div className="p-2.5 rounded-xl bg-gray-50 text-gray-700">
-                        <strong>Neck Design:</strong> {activeJobOutfit.neckSpec}
-                      </div>
-                      <div className="p-2.5 rounded-xl bg-gray-50 text-gray-700">
-                        <strong>Sleeve &amp; Hook:</strong> {activeJobOutfit.sleeveHookSpec}
-                      </div>
-                    </>
-                  )}
-                  <div className="p-2.5 rounded-xl border border-dashed border-gray-300 text-[11px] text-gray-600">
-                    📎 Reference Photo: <strong>{activeJobOutfit.photoLabel}</strong>
+                  ))}
+                </div>
+
+                {/* Actual Reference Photos Gallery */}
+                <div className="bg-white rounded-2xl border border-gray-200 p-3.5 space-y-2 shadow-xs">
+                  <div className="text-xs font-bold text-gray-900">
+                    Reference Photos ({activeJobOutfit.photos.length})
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {activeJobOutfit.photos.map((photo) => (
+                      <button
+                        key={photo.label}
+                        type="button"
+                        onClick={() => setPreviewPhoto(photo)}
+                        className="rounded-xl border border-gray-200 overflow-hidden bg-gray-50 text-left hover:border-[#5B43EE] transition"
+                      >
+                        <div className="aspect-[4/3] bg-gray-100 overflow-hidden">
+                          <img
+                            src={photo.url}
+                            alt={photo.label}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <div className="px-2 py-1.5 text-[10px] font-semibold text-gray-700 truncate">
+                          {photo.label}
+                        </div>
+                      </button>
+                    ))}
                   </div>
                 </div>
               </div>
+
+              {previewPhoto && (
+                <div
+                  onClick={() => setPreviewPhoto(null)}
+                  className="absolute inset-0 z-30 bg-black/85 flex flex-col items-center justify-center p-4 gap-3"
+                >
+                  <img
+                    src={previewPhoto.url}
+                    alt={previewPhoto.label}
+                    className="max-h-[75%] max-w-full rounded-xl object-contain"
+                  />
+                  <div className="text-xs font-semibold text-white">{previewPhoto.label}</div>
+                  <span className="text-[11px] text-white/70">Tap anywhere to close</span>
+                </div>
+              )}
 
               <div className="p-3 border-t border-gray-200 bg-white flex items-center gap-2">
                 {activeJobOutfit.assignments[jobSheet.role].status === 'ASSIGNED' && (
