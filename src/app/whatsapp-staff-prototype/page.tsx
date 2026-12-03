@@ -53,6 +53,10 @@ interface PrototypeOutfit {
       status: JobStatus;
       note: string;
       updatedAt: string | null;
+      startedAt?: string | null;
+      startedAtMs?: number | null;
+      completedAt?: string | null;
+      durationText?: string | null;
     }
   >;
 }
@@ -490,6 +494,17 @@ export default function WhatsAppStaffPrototypePage() {
     setMobilePanel('staff');
   };
 
+  const formatDuration = (startMs?: number | null, endMs?: number) => {
+    if (!startMs || !endMs || endMs <= startMs) return '< 1 min';
+    const totalSec = Math.max(1, Math.round((endMs - startMs) / 1000));
+    if (totalSec < 60) return `${totalSec} sec${totalSec === 1 ? '' : 's'}`;
+    const totalMin = Math.floor(totalSec / 60);
+    if (totalMin < 60) return `${totalMin} min${totalMin === 1 ? '' : 's'}`;
+    const hrs = Math.floor(totalMin / 60);
+    const remMin = totalMin % 60;
+    return remMin > 0 ? `${hrs} hr ${remMin} min` : `${hrs} hr${hrs === 1 ? '' : 's'}`;
+  };
+
   const handleStaffStatusUpdate = (
     outfitId: string,
     role: StaffRole,
@@ -501,6 +516,13 @@ export default function WhatsAppStaffPrototypePage() {
     if (!outfit || !staff) return;
 
     const ts = nowTime();
+    const nowMs = Date.now();
+    const prevAssign = outfit.assignments[role];
+    const startedAt = newStatus === 'IN_PROGRESS' ? ts : prevAssign.startedAt || prevAssign.updatedAt || ts;
+    const startedAtMs = newStatus === 'IN_PROGRESS' ? nowMs : prevAssign.startedAtMs || nowMs;
+    const completedAt = newStatus === 'COMPLETED' ? ts : null;
+    const durationText = newStatus === 'COMPLETED' ? formatDuration(startedAtMs, nowMs) : null;
+
     setOutfits((prev) =>
       prev.map((o) =>
         o.id !== outfitId
@@ -513,6 +535,10 @@ export default function WhatsAppStaffPrototypePage() {
                   ...o.assignments[role],
                   status: newStatus,
                   updatedAt: ts,
+                  startedAt,
+                  startedAtMs,
+                  completedAt,
+                  durationText,
                 },
               },
             },
@@ -533,14 +559,23 @@ export default function WhatsAppStaffPrototypePage() {
       ],
     }));
 
+    const ownerBody =
+      newStatus === 'COMPLETED'
+        ? `🎉 *Work Completed • ${outfit.orderNumber}*\n` +
+          `*Staff:* ${staff.name} (${ROLE_LABELS[role]})\n` +
+          `*Outfit:* ${outfit.outfitTitle}\n` +
+          `*Started:* ${startedAt}\n` +
+          `*Completed:* ${completedAt}\n` +
+          `*Time Taken:* ${durationText}`
+        : `🛠️ *Staff Update • ${outfit.orderNumber}*\n` +
+          `*${staff.name}* (${ROLE_LABELS[role]}) started *${outfit.outfitTitle}* at ${ts}.`;
+
     setOwnerMessages((prev) => [
       ...prev,
       {
         id: `own-upd-${Date.now()}`,
         sender: 'bot',
-        text:
-          `${newStatus === 'COMPLETED' ? '🎉' : '🛠️'} *Staff Update • ${outfit.orderNumber}*\n` +
-          `*${staff.name}* (${ROLE_LABELS[role]}) marked *${outfit.outfitTitle}* as *${statusLabel}* at ${ts}.`,
+        text: ownerBody,
         time: ts,
         ctaLabel: newStatus === 'COMPLETED' ? 'Assign Next Stage' : undefined,
         onCta:
@@ -559,7 +594,10 @@ export default function WhatsAppStaffPrototypePage() {
         id: `log-${Date.now()}`,
         time: ts,
         title: `${outfit.orderNumber} • ${ROLE_LABELS[role]} ${statusLabel}`,
-        detail: `${staff.name} updated ${outfit.outfitTitle} to ${newStatus.replace('_', ' ')}.`,
+        detail:
+          newStatus === 'COMPLETED'
+            ? `${staff.name} completed ${outfit.outfitTitle} (Started ${startedAt} → Completed ${completedAt} • Took ${durationText}).`
+            : `${staff.name} started ${outfit.outfitTitle} at ${ts}.`,
         badge: newStatus === 'COMPLETED' ? 'COMPLETED' : 'IN PROGRESS',
         color:
           newStatus === 'COMPLETED'
