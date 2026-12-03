@@ -1164,13 +1164,48 @@ export default function WhatsAppSimulatorPage() {
     const sectionPhotos = activeOutfit.photos.filter((p) => p.section === section);
     const sectionVoices = activeOutfit.voiceNotes.filter((v) => v.section === section);
     const isRecordingHere = recordingSection === section;
+    const totalAttached = sectionPhotos.length + sectionVoices.length;
 
     return (
-      <div className="space-y-2 pt-1">
-        <div className="grid grid-cols-2 gap-2">
-          <label className="flex items-center justify-center gap-1.5 border border-[#5B43EE]/30 bg-[#F3F1FF] hover:bg-[#EAE6FF] text-[#5B43EE] rounded-xl py-2 text-xs font-semibold cursor-pointer transition">
-            <Camera className="w-3.5 h-3.5" />
-            Add Photo ({sectionPhotos.length})
+      <div className="mt-2 rounded-2xl border border-slate-200 bg-slate-50/60 p-3 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+            Reference Photo &amp; Voice Note
+          </span>
+          {totalAttached > 0 ? (
+            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+              ✓ {totalAttached} Added
+            </span>
+          ) : (
+            <span className="text-[10px] font-semibold text-[#5B43EE] bg-[#5B43EE]/10 px-2 py-0.5 rounded-full">
+              Recommended
+            </span>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <label
+            className={`flex flex-col items-center justify-center text-center gap-1.5 rounded-xl border-2 border-dashed px-2.5 py-3 cursor-pointer transition ${
+              sectionPhotos.length > 0
+                ? 'border-emerald-300 bg-emerald-50/70 text-emerald-800'
+                : 'border-[#5B43EE]/40 bg-white hover:bg-[#F5F3FF] text-slate-800'
+            }`}
+          >
+            <span
+              className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                sectionPhotos.length > 0
+                  ? 'bg-emerald-100 text-emerald-700'
+                  : 'bg-[#5B43EE]/10 text-[#5B43EE]'
+              }`}
+            >
+              <Camera className="w-4 h-4" />
+            </span>
+            <span className="text-xs font-bold leading-tight">
+              {sectionPhotos.length > 0 ? `Add Photo (${sectionPhotos.length})` : 'Upload Photo'}
+            </span>
+            <span className="text-[10px] text-slate-500 leading-tight">
+              {sectionPhotos.length > 0 ? 'Tap to add more' : 'Tap to attach design'}
+            </span>
             <input
               type="file"
               accept="image/*"
@@ -1178,21 +1213,45 @@ export default function WhatsAppSimulatorPage() {
               className="hidden"
             />
           </label>
+
           <button
             type="button"
             onClick={() =>
               isRecordingHere ? stopVoiceRecording() : startVoiceRecording(section)
             }
-            className={`flex items-center justify-center gap-1.5 border rounded-xl py-2 text-xs font-semibold transition ${
+            className={`flex flex-col items-center justify-center text-center gap-1.5 rounded-xl border-2 border-dashed px-2.5 py-3 transition ${
               isRecordingHere
-                ? 'border-red-300 bg-red-50 text-red-600 animate-pulse'
-                : 'border-gray-200 bg-white hover:bg-gray-50 text-gray-700'
+                ? 'border-red-400 bg-red-50 text-red-700 animate-pulse'
+                : sectionVoices.length > 0
+                  ? 'border-emerald-300 bg-emerald-50/70 text-emerald-800'
+                  : 'border-slate-300 bg-white hover:bg-slate-50 text-slate-800'
             }`}
           >
-            <Mic className={`w-3.5 h-3.5 ${isRecordingHere ? 'text-red-600' : 'text-[#5B43EE]'}`} />
-            {isRecordingHere
-              ? `Stop (${Math.floor(recordingSeconds / 60)}:${String(recordingSeconds % 60).padStart(2, '0')})`
-              : `Record Voice (${sectionVoices.length})`}
+            <span
+              className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                isRecordingHere
+                  ? 'bg-red-100 text-red-600'
+                  : sectionVoices.length > 0
+                    ? 'bg-emerald-100 text-emerald-700'
+                    : 'bg-[#5B43EE]/10 text-[#5B43EE]'
+              }`}
+            >
+              <Mic className="w-4 h-4" />
+            </span>
+            <span className="text-xs font-bold leading-tight">
+              {isRecordingHere
+                ? `Stop (${Math.floor(recordingSeconds / 60)}:${String(recordingSeconds % 60).padStart(2, '0')})`
+                : sectionVoices.length > 0
+                  ? `Record Voice (${sectionVoices.length})`
+                  : 'Record Voice'}
+            </span>
+            <span className="text-[10px] text-slate-500 leading-tight">
+              {isRecordingHere
+                ? 'Tap to finish & save'
+                : sectionVoices.length > 0
+                  ? 'Tap to add another'
+                  : 'Speak your instructions'}
+            </span>
           </button>
         </div>
 
