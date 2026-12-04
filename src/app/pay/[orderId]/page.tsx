@@ -3,7 +3,25 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Script from 'next/script';
-import { CheckCircle2, CreditCard, FileText, Loader2, ShieldCheck, AlertCircle } from 'lucide-react';
+import {
+  CheckCircle2,
+  CreditCard,
+  FileText,
+  Loader2,
+  ShieldCheck,
+  AlertCircle,
+  Smartphone,
+  Copy,
+  Clock,
+} from 'lucide-react';
+
+interface PendingUpi {
+  paymentId: number;
+  billId: string;
+  amount: number;
+  utr: string;
+  createdAt: string;
+}
 
 interface PaySummary {
   orderId: number;
@@ -17,6 +35,10 @@ interface PaySummary {
   deliveryDate: string | null;
   invoiceUrl: string;
   razorpayKeyId: string;
+  upiId?: string;
+  upiPayeeName?: string;
+  paymentModePreference?: 'BOTH' | 'DIRECT_UPI' | 'RAZORPAY';
+  pendingUpiSubmissions?: PendingUpi[];
 }
 
 interface VerifiedReceipt {
@@ -48,6 +70,12 @@ export default function OrderPayPage() {
   const [scriptLoaded, setScriptLoaded] = useState(false);
   const [receipt, setReceipt] = useState<VerifiedReceipt | null>(null);
 
+  const [payTab, setPayTab] = useState<'UPI' | 'RAZORPAY'>('RAZORPAY');
+  const [utrInput, setUtrInput] = useState('');
+  const [submittingUtr, setSubmittingUtr] = useState(false);
+  const [upiSubmittedMsg, setUpiSubmittedMsg] = useState<string | null>(null);
+  const [copiedUpi, setCopiedUpi] = useState(false);
+
   const loadSummary = useCallback(async () => {
     if (!orderId) return;
     setLoading(true);
@@ -61,6 +89,14 @@ export default function OrderPayPage() {
         throw new Error(data?.message || 'Unable to load order payment details');
       }
       setSummary(data);
+      const pref = data?.paymentModePreference || 'BOTH';
+      if (pref === 'DIRECT_UPI' || (!data?.razorpayKeyId && data?.upiId)) {
+        setPayTab('UPI');
+      } else if (data?.upiId && pref === 'BOTH') {
+        setPayTab('UPI');
+      } else {
+        setPayTab('RAZORPAY');
+      }
     } catch (err: any) {
       setError(err?.message || 'Unable to load order payment details');
     } finally {
@@ -145,6 +181,54 @@ export default function OrderPayPage() {
       setPaying(false);
     }
   };
+
+  const handleSubmitUtr = async () => {
+    if (!summary || submittingUtr) return;
+    const cleanUtr = utrInput.trim();
+    if (cleanUtr.length < 6) {
+      setError('Please enter your 12-digit UPI / UTR reference number (min 6 characters).');
+      return;
+    }
+    setSubmittingUtr(true);
+    setError(null);
+    try {
+      const res = await fetch(`${API_BASE}/api/whatsapp/orders/${summary.orderId}/upi-submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          utr: cleanUtr,
+          amount: summary.balanceDue,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data?.message || 'Failed to submit UPI reference');
+      }
+      setUpiSubmittedMsg(
+        `Submitted UTR ${data.utr} for ₹${Number(data.amount).toFixed(2)}. Our boutique team will verify and send your official receipt on WhatsApp shortly!`,
+      );
+      setUtrInput('');
+      await loadSummary();
+    } catch (err: any) {
+      setError(err?.message || 'Failed to submit UPI reference');
+    } finally {
+      setSubmittingUtr(false);
+    }
+  };
+
+  const upiAvailable = Boolean(summary?.upiId && summary?.paymentModePreference !== 'RAZORPAY');
+  const razorpayAvailable = Boolean(summary?.razorpayKeyId && summary?.paymentModePreference !== 'DIRECT_UPI');
+
+  const upiDeepLink =
+    summary?.upiId && summary.balanceDue > 0
+      ? `upi://pay?pa=${encodeURIComponent(summary.upiId)}&pn=${encodeURIComponent(
+          summary.upiPayeeName || summary.boutiqueName || 'Boutique',
+        )}&am=${summary.balanceDue.toFixed(2)}&cu=INR&tn=${encodeURIComponent(summary.orderNumber)}`
+      : '';
+
+  const qrImageUrl = upiDeepLink
+    ? `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiDeepLink)}`
+    : '';
 
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
@@ -235,6 +319,13 @@ export default function OrderPayPage() {
                 </div>
               )}
 
+              {upiSubmittedMsg && (
+                <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5">
+                  <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <span>{upiSubmittedMsg}</span>
+                </div>
+              )}
+
               <div className="border border-slate-200 rounded-xl divide-y divide-slate-100 text-sm">
                 <div className="flex justify-between px-4 py-2.5">
                   <span className="text-slate-500">Order ID</span>
@@ -260,25 +351,130 @@ export default function OrderPayPage() {
                 </div>
               </div>
 
+              {summary.pendingUpiSubmissions && summary.pendingUpiSubmissions.length > 0 && (
+                <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 text-xs text-amber-900 space-y-1">
+                  <div className="font-bold flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5 text-amber-600" />
+                    Pending UPI Verification
+                  </div>
+                  {summary.pendingUpiSubmissions.map((p) => (
+                    <div key={p.paymentId} className="text-[11px] text-amber-800">
+                      ₹{p.amount.toFixed(2)} • UTR: <span className="font-mono font-semibold">{p.utr}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
               {summary.balanceDue > 0 ? (
-                <button
-                  type="button"
-                  onClick={handlePayNow}
-                  disabled={paying || !scriptLoaded}
-                  className="w-full py-3 px-4 rounded-xl bg-[#5B43EE] hover:bg-[#4A34D4] disabled:bg-slate-300 text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-sm cursor-pointer"
-                >
-                  {paying ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Processing Payment...
-                    </>
-                  ) : (
-                    <>
-                      <CreditCard className="w-4 h-4" />
-                      Pay ₹{summary.balanceDue.toFixed(2)} Now
-                    </>
+                <div className="space-y-3">
+                  {upiAvailable && razorpayAvailable && (
+                    <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+                      <button
+                        type="button"
+                        onClick={() => setPayTab('UPI')}
+                        className={`py-2 px-2 rounded-lg text-xs font-bold transition ${
+                          payTab === 'UPI'
+                            ? 'bg-white text-slate-900 shadow-xs'
+                            : 'text-slate-600'
+                        }`}
+                      >
+                        Direct UPI (0% Fee)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPayTab('RAZORPAY')}
+                        className={`py-2 px-2 rounded-lg text-xs font-bold transition ${
+                          payTab === 'RAZORPAY'
+                            ? 'bg-white text-slate-900 shadow-xs'
+                            : 'text-slate-600'
+                        }`}
+                      >
+                        Razorpay (Instant)
+                      </button>
+                    </div>
                   )}
-                </button>
+
+                  {payTab === 'UPI' && upiAvailable ? (
+                    <div className="border border-slate-200 rounded-xl p-4 space-y-3.5 bg-slate-50/50">
+                      <a
+                        href={upiDeepLink}
+                        className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-sm"
+                      >
+                        <Smartphone className="w-4 h-4" />
+                        Pay ₹{summary.balanceDue.toFixed(2)} via GPay / PhonePe
+                      </a>
+
+                      <div className="flex flex-col items-center gap-2 bg-white border border-slate-200 rounded-xl p-3">
+                        {qrImageUrl && (
+                          <img
+                            src={qrImageUrl}
+                            alt="UPI QR Code"
+                            className="w-40 h-40 rounded-lg border border-slate-100"
+                          />
+                        )}
+                        <div className="flex items-center gap-2 text-xs text-slate-700">
+                          <span className="font-mono font-semibold">{summary.upiId}</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (summary.upiId && navigator.clipboard) {
+                                void navigator.clipboard.writeText(summary.upiId);
+                                setCopiedUpi(true);
+                                setTimeout(() => setCopiedUpi(false), 1800);
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold"
+                          >
+                            <Copy className="w-3 h-3" />
+                            {copiedUpi ? 'Copied' : 'Copy'}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2 pt-1 border-t border-slate-200">
+                        <label className="block text-xs font-bold text-slate-800">
+                          Already Paid? Enter 12-digit UTR / Reference No.
+                        </label>
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            value={utrInput}
+                            onChange={(e) => setUtrInput(e.target.value)}
+                            placeholder="e.g. 433812345678"
+                            className="flex-1 border border-slate-200 bg-white rounded-xl px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-[#5B43EE]"
+                          />
+                          <button
+                            type="button"
+                            onClick={handleSubmitUtr}
+                            disabled={submittingUtr}
+                            className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:bg-slate-300 text-white text-xs font-bold transition shrink-0"
+                          >
+                            {submittingUtr ? 'Saving...' : 'Submit'}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handlePayNow}
+                      disabled={paying || !scriptLoaded}
+                      className="w-full py-3 px-4 rounded-xl bg-[#5B43EE] hover:bg-[#4A34D4] disabled:bg-slate-300 text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-sm cursor-pointer"
+                    >
+                      {paying ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          Processing Payment...
+                        </>
+                      ) : (
+                        <>
+                          <CreditCard className="w-4 h-4" />
+                          Pay ₹{summary.balanceDue.toFixed(2)} Now
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
               ) : (
                 <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold flex items-center justify-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
