@@ -13,6 +13,8 @@ import {
   Smartphone,
   Copy,
   Clock,
+  Camera,
+  MessageCircle,
 } from 'lucide-react';
 
 interface PendingUpi {
@@ -38,6 +40,7 @@ interface PaySummary {
   upiId?: string;
   upiPayeeName?: string;
   paymentModePreference?: 'BOTH' | 'DIRECT_UPI' | 'RAZORPAY';
+  boutiqueWhatsAppPhone?: string;
   pendingUpiSubmissions?: PendingUpi[];
 }
 
@@ -72,6 +75,7 @@ export default function OrderPayPage() {
 
   const [payTab, setPayTab] = useState<'UPI' | 'RAZORPAY'>('RAZORPAY');
   const [utrInput, setUtrInput] = useState('');
+  const [screenshotDataUrl, setScreenshotDataUrl] = useState<string | null>(null);
   const [submittingUtr, setSubmittingUtr] = useState(false);
   const [upiSubmittedMsg, setUpiSubmittedMsg] = useState<string | null>(null);
   const [copiedUpi, setCopiedUpi] = useState(false);
@@ -185,8 +189,8 @@ export default function OrderPayPage() {
   const handleSubmitUtr = async () => {
     if (!summary || submittingUtr) return;
     const cleanUtr = utrInput.trim();
-    if (cleanUtr.length < 6) {
-      setError('Please enter your 12-digit UPI / UTR reference number (min 6 characters).');
+    if (!screenshotDataUrl && cleanUtr.length < 6) {
+      setError('Please upload your GPay/UPI screenshot or enter the 12-digit UTR reference number.');
       return;
     }
     setSubmittingUtr(true);
@@ -196,21 +200,23 @@ export default function OrderPayPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          utr: cleanUtr,
+          utr: cleanUtr || undefined,
+          screenshotDataUrl: screenshotDataUrl || undefined,
           amount: summary.balanceDue,
         }),
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data?.message || 'Failed to submit UPI reference');
+        throw new Error(data?.message || 'Failed to submit payment proof');
       }
       setUpiSubmittedMsg(
-        `Submitted UTR ${data.utr} for ₹${Number(data.amount).toFixed(2)}. Our boutique team will verify and send your official receipt on WhatsApp shortly!`,
+        `Payment proof (${data.utr}) submitted for ₹${Number(data.amount).toFixed(2)}. Our boutique team will verify and send your official receipt on WhatsApp shortly!`,
       );
       setUtrInput('');
+      setScreenshotDataUrl(null);
       await loadSummary();
     } catch (err: any) {
-      setError(err?.message || 'Failed to submit UPI reference');
+      setError(err?.message || 'Failed to submit payment proof');
     } finally {
       setSubmittingUtr(false);
     }
@@ -431,27 +437,69 @@ export default function OrderPayPage() {
                         </div>
                       </div>
 
-                      <div className="space-y-2 pt-1 border-t border-slate-200">
+                      <div className="space-y-2.5 pt-2 border-t border-slate-200">
                         <label className="block text-xs font-bold text-slate-800">
-                          Already Paid? Enter 12-digit UTR / Reference No.
+                          Already Paid? Upload Screenshot or Enter UTR
                         </label>
+
+                        <label className="flex items-center justify-center gap-2 w-full py-2.5 px-3 rounded-xl border-2 border-dashed border-[#5B43EE]/40 bg-white hover:bg-[#F5F3FF] text-[#5B43EE] text-xs font-bold cursor-pointer transition">
+                          <Camera className="w-4 h-4" />
+                          {screenshotDataUrl ? 'Change Payment Screenshot' : 'Upload Payment Screenshot'}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (!f) return;
+                              const reader = new FileReader();
+                              reader.onload = () => {
+                                if (typeof reader.result === 'string') {
+                                  setScreenshotDataUrl(reader.result);
+                                }
+                              };
+                              reader.readAsDataURL(f);
+                            }}
+                          />
+                        </label>
+
+                        {screenshotDataUrl && (
+                          <div className="relative w-24 h-24 rounded-xl overflow-hidden border border-slate-200">
+                            <img src={screenshotDataUrl} alt="Payment Screenshot" className="w-full h-full object-cover" />
+                          </div>
+                        )}
+
                         <div className="flex gap-2">
                           <input
                             type="text"
                             value={utrInput}
                             onChange={(e) => setUtrInput(e.target.value)}
-                            placeholder="e.g. 433812345678"
+                            placeholder="Optional: 12-digit UTR / Ref No."
                             className="flex-1 border border-slate-200 bg-white rounded-xl px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-[#5B43EE]"
                           />
                           <button
                             type="button"
                             onClick={handleSubmitUtr}
-                            disabled={submittingUtr}
+                            disabled={submittingUtr || (!screenshotDataUrl && utrInput.trim().length < 6)}
                             className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:bg-slate-300 text-white text-xs font-bold transition shrink-0"
                           >
-                            {submittingUtr ? 'Saving...' : 'Submit'}
+                            {submittingUtr ? 'Sending...' : 'Submit Proof'}
                           </button>
                         </div>
+
+                        {summary.boutiqueWhatsAppPhone && (
+                          <a
+                            href={`https://wa.me/${summary.boutiqueWhatsAppPhone}?text=${encodeURIComponent(
+                              `Hi! I just paid ₹${summary.balanceDue.toFixed(2)} for Order ${summary.orderNumber} via UPI. Sharing my payment screenshot here:`,
+                            )}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="w-full py-2.5 px-3 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center justify-center gap-2 transition"
+                          >
+                            <MessageCircle className="w-4 h-4 text-emerald-600" />
+                            Or Share Screenshot in WhatsApp Chat
+                          </a>
+                        )}
                       </div>
                     </div>
                   ) : (
