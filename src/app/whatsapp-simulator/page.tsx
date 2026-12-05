@@ -1517,45 +1517,50 @@ export default function WhatsAppSimulatorPage() {
                   return (
                     <div
                       key={ord.order_id}
-                      onClick={() =>
-                        setExpandedMyOrderId(isExpanded ? null : ord.order_id)
-                      }
-                      className="bg-white rounded-2xl border border-gray-200 p-3.5 space-y-2.5 shadow-sm cursor-pointer hover:border-[#5B43EE]/40 transition"
+                      className="bg-white rounded-2xl border border-gray-200 p-3.5 space-y-2.5 shadow-sm hover:border-[#5B43EE]/40 transition"
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-gray-900 text-sm">
-                          {ord.order_number}
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          <span
-                            className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
-                              isCancelled
-                                ? 'bg-red-100 text-red-700'
-                                : ord.order_type === 'STITCHING_REQUEST'
-                                  ? 'bg-amber-100 text-amber-800'
-                                  : 'bg-emerald-100 text-emerald-800'
-                            }`}
-                          >
-                            {isCancelled
-                              ? 'Cancelled'
-                              : ord.order_type === 'STITCHING_REQUEST'
-                                ? 'Enquiry'
-                                : 'Confirmed'}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedMyOrderId(isExpanded ? null : ord.order_id)
+                        }
+                        className="w-full text-left space-y-2 cursor-pointer"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-gray-900 text-sm">
+                            {ord.order_number}
                           </span>
-                          <ChevronDown
-                            className={`w-4 h-4 text-gray-400 transition-transform ${
-                              isExpanded ? 'rotate-180' : ''
-                            }`}
-                          />
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
+                                isCancelled
+                                  ? 'bg-red-100 text-red-700'
+                                  : ord.order_type === 'STITCHING_REQUEST'
+                                    ? 'bg-amber-100 text-amber-800'
+                                    : 'bg-emerald-100 text-emerald-800'
+                              }`}
+                            >
+                              {isCancelled
+                                ? 'Cancelled'
+                                : ord.order_type === 'STITCHING_REQUEST'
+                                  ? 'Enquiry'
+                                  : 'Confirmed'}
+                            </span>
+                            <ChevronDown
+                              className={`w-4 h-4 text-gray-400 transition-transform ${
+                                isExpanded ? 'rotate-180' : ''
+                              }`}
+                            />
+                          </div>
                         </div>
-                      </div>
-                      <div className="text-xs font-semibold text-gray-700">{outfitSummary}</div>
-                      <div className="text-[11px] text-gray-500 flex items-center justify-between">
-                        <span>Ordered: {orderDate}</span>
-                        <span className="text-[#5B43EE] font-semibold">
-                          {isExpanded ? 'Hide Details' : 'View Outfit Details'}
-                        </span>
-                      </div>
+                        <div className="text-xs font-semibold text-gray-700">{outfitSummary}</div>
+                        <div className="text-[11px] text-gray-500 flex items-center justify-between">
+                          <span>Ordered: {orderDate}</span>
+                          <span className="text-[#5B43EE] font-semibold">
+                            {isExpanded ? 'Hide Details' : 'View Outfit Details'}
+                          </span>
+                        </div>
+                      </button>
 
                       {isExpanded && (
                         <div
