@@ -243,6 +243,7 @@ export default function WhatsAppSimulatorPage() {
   const [catalogItems, setCatalogItems] = useState<any[]>([]);
   const [loadingCatalog, setLoadingCatalog] = useState(false);
   const [cancellingOrderId, setCancellingOrderId] = useState<number | null>(null);
+  const [expandedMyOrderId, setExpandedMyOrderId] = useState<number | null>(null);
   const [serviceType, setServiceType] = useState<'STITCHING' | 'ALTERATION'>('STITCHING');
   const [confirmedOrderNumber, setConfirmedOrderNumber] = useState<string | null>(null);
   const [submittingEnquiry, setSubmittingEnquiry] = useState(false);
@@ -1512,35 +1513,95 @@ export default function WhatsAppSimulatorPage() {
                         year: 'numeric',
                       })
                     : '';
+                  const isExpanded = expandedMyOrderId === ord.order_id;
                   return (
                     <div
                       key={ord.order_id}
-                      className="bg-white rounded-2xl border border-gray-200 p-3.5 space-y-2.5 shadow-sm"
+                      onClick={() =>
+                        setExpandedMyOrderId(isExpanded ? null : ord.order_id)
+                      }
+                      className="bg-white rounded-2xl border border-gray-200 p-3.5 space-y-2.5 shadow-sm cursor-pointer hover:border-[#5B43EE]/40 transition"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-bold text-gray-900 text-sm">
                           {ord.order_number}
                         </span>
-                        <span
-                          className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
-                            isCancelled
-                              ? 'bg-red-100 text-red-700'
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
+                              isCancelled
+                                ? 'bg-red-100 text-red-700'
+                                : ord.order_type === 'STITCHING_REQUEST'
+                                  ? 'bg-amber-100 text-amber-800'
+                                  : 'bg-emerald-100 text-emerald-800'
+                            }`}
+                          >
+                            {isCancelled
+                              ? 'Cancelled'
                               : ord.order_type === 'STITCHING_REQUEST'
-                                ? 'bg-amber-100 text-amber-800'
-                                : 'bg-emerald-100 text-emerald-800'
-                          }`}
-                        >
-                          {isCancelled
-                            ? 'Cancelled'
-                            : ord.order_type === 'STITCHING_REQUEST'
-                              ? 'Enquiry'
-                              : 'Confirmed'}
-                        </span>
+                                ? 'Enquiry'
+                                : 'Confirmed'}
+                          </span>
+                          <ChevronDown
+                            className={`w-4 h-4 text-gray-400 transition-transform ${
+                              isExpanded ? 'rotate-180' : ''
+                            }`}
+                          />
+                        </div>
                       </div>
                       <div className="text-xs font-semibold text-gray-700">{outfitSummary}</div>
-                      <div className="text-[11px] text-gray-500">Ordered: {orderDate}</div>
+                      <div className="text-[11px] text-gray-500 flex items-center justify-between">
+                        <span>Ordered: {orderDate}</span>
+                        <span className="text-[#5B43EE] font-semibold">
+                          {isExpanded ? 'Hide Details' : 'View Outfit Details'}
+                        </span>
+                      </div>
+
+                      {isExpanded && (
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          className="pt-2 border-t border-gray-100 space-y-2.5"
+                        >
+                          {(ord.outfits || []).map((of: any, idx: number) => (
+                            <div
+                              key={of.order_outfit_id || idx}
+                              className="rounded-xl bg-[#F8FAFC] border border-gray-200/80 p-3 space-y-2"
+                            >
+                              <div className="text-xs font-bold text-gray-900">
+                                Outfit {String(idx + 1).padStart(2, '0')} ·{' '}
+                                {of.outfit_label || of.outfit_type || 'Outfit'}
+                              </div>
+                              {of.customer_notes && (
+                                <p className="text-xs text-gray-600 leading-relaxed whitespace-pre-line">
+                                  {of.customer_notes}
+                                </p>
+                              )}
+                              {Array.isArray(of.photos) && of.photos.length > 0 && (
+                                <div className="grid grid-cols-3 gap-1.5 pt-1">
+                                  {of.photos.map((ph: any, pIdx: number) => (
+                                    <div
+                                      key={pIdx}
+                                      className="rounded-lg border border-gray-200 overflow-hidden bg-white"
+                                    >
+                                      <img
+                                        src={ph.url}
+                                        alt={ph.category || 'Photo'}
+                                        className="w-full h-16 object-cover"
+                                      />
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
                       {!isCancelled && (
-                        <div className="flex items-center gap-2 pt-1">
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          className="flex items-center gap-2 pt-1"
+                        >
                           <button
                             type="button"
                             onClick={() => {
