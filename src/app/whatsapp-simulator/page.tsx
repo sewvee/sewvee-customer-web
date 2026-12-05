@@ -2975,9 +2975,25 @@ export default function WhatsAppSimulatorPage() {
                               <span className="text-[#5B43EE] font-semibold">Edit →</span>
                             </div>
                             {of.customer_notes && (
-                              <p className="text-[11px] text-gray-500 line-clamp-2 whitespace-pre-line">
+                              <p className="text-xs text-gray-600 leading-relaxed whitespace-pre-line">
                                 {of.customer_notes}
                               </p>
+                            )}
+                            {Array.isArray(of.photos) && of.photos.length > 0 && (
+                              <div className="grid grid-cols-3 gap-1.5 pt-2">
+                                {of.photos.map((ph: any, pIdx: number) => (
+                                  <div
+                                    key={pIdx}
+                                    className="rounded-lg border border-gray-200 overflow-hidden bg-gray-50"
+                                  >
+                                    <img
+                                      src={ph.url}
+                                      alt={ph.category || 'Photo'}
+                                      className="w-full h-16 object-cover"
+                                    />
+                                  </div>
+                                ))}
+                              </div>
                             )}
                           </button>
                         );
