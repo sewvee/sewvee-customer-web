@@ -142,6 +142,15 @@ export default function OrderPayPage() {
     };
   }, [orderId]);
 
+  const scheduleWhatsAppFollowup = () => {
+    if (!summary) return;
+    void fetch(`${API_BASE}/api/whatsapp/orders/${summary.orderId}/payment-followup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ amount: payableAmount }),
+    }).catch(() => undefined);
+  };
+
   const handlePayNow = async () => {
     if (!summary || summary.balanceDue <= 0 || paying) return;
     setPaying(true);
@@ -200,7 +209,10 @@ export default function OrderPayPage() {
           }
         },
         modal: {
-          ondismiss: () => setPaying(false),
+          ondismiss: () => {
+            setPaying(false);
+            scheduleWhatsAppFollowup();
+          },
         },
       };
 
@@ -444,134 +456,58 @@ export default function OrderPayPage() {
 
                   {payTab === 'UPI' && upiAvailable ? (
                     <div className="border border-slate-200 rounded-xl p-4 space-y-3.5 bg-slate-50/50">
-                      {!upiAttempted ? (
-                        <>
-                          <a
-                            href={upiDeepLink}
-                            onClick={() => {
-                              if (typeof window !== 'undefined') {
-                                window.sessionStorage.setItem(`sewvee_upi_attempted_${summary.orderId}`, '1');
-                              }
-                              setUpiAttempted(true);
-                            }}
-                            className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-sm"
-                          >
-                            <Smartphone className="w-4 h-4" />
-                            Pay ₹{summary.balanceDue.toFixed(2)} via GPay / PhonePe
-                          </a>
+                      <a
+                        href={upiDeepLink}
+                        onClick={() => {
+                          if (typeof window !== 'undefined') {
+                            window.sessionStorage.setItem(`sewvee_upi_attempted_${summary.orderId}`, '1');
+                          }
+                          setUpiAttempted(true);
+                          scheduleWhatsAppFollowup();
+                        }}
+                        className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-sm"
+                      >
+                        <Smartphone className="w-4 h-4" />
+                        {upiAttempted
+                          ? `Retry Pay ₹${payableAmount.toFixed(2)} via UPI`
+                          : `Pay ₹${payableAmount.toFixed(2)} via GPay / PhonePe`}
+                      </a>
 
-                          <div className="flex flex-col items-center gap-2 bg-white border border-slate-200 rounded-xl p-3">
-                            <span className="text-[11px] font-semibold text-slate-500">
-                              Or scan with any UPI app
-                            </span>
-                            {qrImageUrl && (
-                              <img
-                                src={qrImageUrl}
-                                alt="UPI QR Code"
-                                className="w-40 h-40 rounded-lg border border-slate-100"
-                              />
-                            )}
-                            <div className="flex items-center gap-2 text-xs text-slate-700">
-                              <span className="font-mono font-semibold">{summary.upiId}</span>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (summary.upiId && navigator.clipboard) {
-                                    void navigator.clipboard.writeText(summary.upiId);
-                                    setCopiedUpi(true);
-                                    setTimeout(() => setCopiedUpi(false), 1800);
-                                  }
-                                }}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold"
-                              >
-                                <Copy className="w-3 h-3" />
-                                {copiedUpi ? 'Copied' : 'Copy'}
-                              </button>
-                            </div>
-                          </div>
-                        </>
-                      ) : (
-                        <div className="space-y-3">
-                          <div className="p-3 rounded-xl bg-[#F5F3FF] border border-[#5B43EE]/25 text-xs text-slate-800 space-y-1">
-                            <div className="font-bold text-[#5B43EE]">
-                              If paid, please share your screenshot
-                            </div>
-                            <p className="text-[11px] text-slate-600">
-                              Upload your GPay / PhonePe payment screenshot below so we can confirm your order and send your receipt.
-                            </p>
-                          </div>
-
-                          <label className="flex items-center justify-center gap-2 w-full py-3 px-3 rounded-xl border-2 border-dashed border-[#5B43EE]/40 bg-white hover:bg-[#F5F3FF] text-[#5B43EE] text-xs font-bold cursor-pointer transition">
-                            <Camera className="w-4 h-4" />
-                            {screenshotDataUrl ? 'Change Payment Screenshot' : 'Share / Upload Payment Screenshot'}
-                            <input
-                              type="file"
-                              accept="image/*"
-                              className="hidden"
-                              onChange={(e) => {
-                                const f = e.target.files?.[0];
-                                if (!f) return;
-                                const reader = new FileReader();
-                                reader.onload = () => {
-                                  if (typeof reader.result === 'string') {
-                                    setScreenshotDataUrl(reader.result);
-                                  }
-                                };
-                                reader.readAsDataURL(f);
-                              }}
-                            />
-                          </label>
-
-                          {screenshotDataUrl && (
-                            <div className="relative w-24 h-24 rounded-xl overflow-hidden border border-slate-200">
-                              <img src={screenshotDataUrl} alt="Payment Screenshot" className="w-full h-full object-cover" />
-                            </div>
-                          )}
-
-                          <div className="flex gap-2">
-                            <input
-                              type="text"
-                              value={utrInput}
-                              onChange={(e) => setUtrInput(e.target.value)}
-                              placeholder="Optional: 12-digit UTR / Ref No."
-                              className="flex-1 border border-slate-200 bg-white rounded-xl px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-[#5B43EE]"
-                            />
-                            <button
-                              type="button"
-                              onClick={handleSubmitUtr}
-                              disabled={submittingUtr || (!screenshotDataUrl && utrInput.trim().length < 6)}
-                              className="px-4 py-2 rounded-xl bg-[#5B43EE] hover:bg-[#4A34D4] disabled:bg-slate-300 text-white text-xs font-bold transition shrink-0"
-                            >
-                              {submittingUtr ? 'Sending...' : 'Submit'}
-                            </button>
-                          </div>
-
-                          {summary.boutiqueWhatsAppPhone && (
-                            <a
-                              href={`https://wa.me/${summary.boutiqueWhatsAppPhone}?text=${encodeURIComponent(
-                                `Hi! I just paid ₹${summary.balanceDue.toFixed(2)} for Order ${summary.orderNumber} via UPI. Sharing my payment screenshot here:`,
-                              )}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="w-full py-2.5 px-3 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center justify-center gap-2 transition"
-                            >
-                              <MessageCircle className="w-4 h-4 text-emerald-600" />
-                              Share Screenshot in WhatsApp Chat
-                            </a>
-                          )}
-
-                          <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
-                            <span className="text-[11px] text-slate-500">Payment didn&apos;t go through?</span>
-                            <a
-                              href={upiDeepLink}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition"
-                            >
-                              <Smartphone className="w-3.5 h-3.5" />
-                              Retry Pay Now
-                            </a>
-                          </div>
+                      {upiAttempted && (
+                        <div className="p-3 rounded-xl bg-[#F5F3FF] border border-[#5B43EE]/25 text-xs text-slate-700 leading-relaxed">
+                          Once you finish paying, you can return to <strong>WhatsApp</strong> — we&apos;ll politely check in there in a minute so you can confirm &amp; share your screenshot!
                         </div>
                       )}
+
+                      <div className="flex flex-col items-center gap-2 bg-white border border-slate-200 rounded-xl p-3">
+                        <span className="text-[11px] font-semibold text-slate-500">
+                          Or scan with any UPI app
+                        </span>
+                        {qrImageUrl && (
+                          <img
+                            src={qrImageUrl}
+                            alt="UPI QR Code"
+                            className="w-40 h-40 rounded-lg border border-slate-100"
+                          />
+                        )}
+                        <div className="flex items-center gap-2 text-xs text-slate-700">
+                          <span className="font-mono font-semibold">{summary.upiId}</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (summary.upiId && navigator.clipboard) {
+                                void navigator.clipboard.writeText(summary.upiId);
+                                setCopiedUpi(true);
+                                setTimeout(() => setCopiedUpi(false), 1800);
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold"
+                          >
+                            <Copy className="w-3 h-3" />
+                            {copiedUpi ? 'Copied' : 'Copy'}
+                          </button>
+                        </div>
+                      </div>
                     </div>
                   ) : (
                     <button
@@ -593,51 +529,6 @@ export default function OrderPayPage() {
                       )}
                     </button>
                   )}
-
-                  <button
-                    type="button"
-                    disabled={markingTestPaid}
-                    onClick={async () => {
-                      if (!summary || markingTestPaid) return;
-                      setMarkingTestPaid(true);
-                      setError(null);
-                      try {
-                        const res = await fetch(`${API_BASE}/api/whatsapp/simulator/mark-payment-paid`, {
-                          method: 'POST',
-                          headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({
-                            orderId: summary.orderId,
-                            amount: payableAmount,
-                            method: 'UPI',
-                          }),
-                        });
-                        const data = await res.json();
-                        if (!res.ok || !data.success) {
-                          throw new Error(data?.error || 'Failed to mark payment paid');
-                        }
-                        setReceipt({
-                          billId: `TEST-${summary.orderNumber}`,
-                          amount: Number(data.paidAmount || payableAmount),
-                          paymentMode: 'UPI',
-                          transactionId: `TXN-${Date.now()}`,
-                          balanceDue: Number(data.balanceAmount ?? 0),
-                          orderNumber: summary.orderNumber,
-                          invoiceUrl: summary.invoiceUrl,
-                        });
-                        await loadSummary();
-                      } catch (err: any) {
-                        setError(err?.message || 'Unable to confirm payment');
-                      } finally {
-                        setMarkingTestPaid(false);
-                      }
-                    }}
-                    className="w-full py-2.5 px-4 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 disabled:opacity-50 text-emerald-800 font-bold text-xs flex items-center justify-center gap-1.5 transition"
-                  >
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                    {markingTestPaid
-                      ? 'Confirming Payment...'
-                      : `Payment Done ✓ (Record ₹${payableAmount.toFixed(0)} & Send Invoice)`}
-                  </button>
                 </div>
               ) : (
                 <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold flex items-center justify-center gap-2">
