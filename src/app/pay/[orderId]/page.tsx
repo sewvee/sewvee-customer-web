@@ -34,6 +34,8 @@ interface PaySummary {
   totalAmount: number;
   paidAmount: number;
   balanceDue: number;
+  requestedAdvance?: number;
+  payableNow?: number;
   deliveryDate: string | null;
   invoiceUrl: string;
   razorpayKeyId: string;
@@ -80,6 +82,14 @@ export default function OrderPayPage() {
   const [submittingUtr, setSubmittingUtr] = useState(false);
   const [upiSubmittedMsg, setUpiSubmittedMsg] = useState<string | null>(null);
   const [copiedUpi, setCopiedUpi] = useState(false);
+  const [markingTestPaid, setMarkingTestPaid] = useState(false);
+
+  const payableAmount = summary
+    ? summary.payableNow && summary.payableNow > 0 && summary.payableNow < summary.balanceDue
+      ? summary.payableNow
+      : summary.balanceDue
+    : 0;
+  const isAdvancePay = Boolean(summary && payableAmount > 0 && payableAmount < summary.balanceDue);
 
   const loadSummary = useCallback(async () => {
     if (!orderId) return;
@@ -140,7 +150,7 @@ export default function OrderPayPage() {
       const res = await fetch(`${API_BASE}/api/whatsapp/orders/${summary.orderId}/razorpay-order`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount: summary.balanceDue }),
+        body: JSON.stringify({ amount: payableAmount }),
       });
       const orderData = await res.json();
       if (!res.ok) {
@@ -222,7 +232,7 @@ export default function OrderPayPage() {
         body: JSON.stringify({
           utr: cleanUtr || undefined,
           screenshotDataUrl: screenshotDataUrl || undefined,
-          amount: summary.balanceDue,
+          amount: payableAmount,
         }),
       });
       const data = await res.json();
@@ -246,10 +256,10 @@ export default function OrderPayPage() {
   const razorpayAvailable = Boolean(summary?.razorpayKeyId && summary?.paymentModePreference !== 'DIRECT_UPI');
 
   const upiDeepLink =
-    summary?.upiId && summary.balanceDue > 0
+    summary?.upiId && payableAmount > 0
       ? `upi://pay?pa=${encodeURIComponent(summary.upiId)}&pn=${encodeURIComponent(
           summary.upiPayeeName || summary.boutiqueName || 'Boutique',
-        )}&am=${summary.balanceDue.toFixed(2)}&cu=INR&tn=${encodeURIComponent(summary.orderNumber)}`
+        )}&am=${payableAmount.toFixed(2)}&cu=INR&tn=${encodeURIComponent(summary.orderNumber)}`
       : '';
 
   const qrImageUrl = upiDeepLink
@@ -375,10 +385,16 @@ export default function OrderPayPage() {
                   <span className="text-slate-500">Paid So Far</span>
                   <span className="font-semibold text-emerald-700">₹{summary.paidAmount.toFixed(2)}</span>
                 </div>
+                <div className="flex justify-between px-4 py-2.5">
+                  <span className="text-slate-500">Total Balance Due</span>
+                  <span className="font-semibold text-slate-900">₹{summary.balanceDue.toFixed(2)}</span>
+                </div>
                 <div className="flex justify-between px-4 py-3 bg-slate-50">
-                  <span className="font-bold text-slate-900">Balance Due</span>
+                  <span className="font-bold text-slate-900">
+                    {isAdvancePay ? 'Advance Payable Now' : 'Payable Now'}
+                  </span>
                   <span className="font-extrabold text-base text-[#5B43EE]">
-                    ₹{summary.balanceDue.toFixed(2)}
+                    ₹{payableAmount.toFixed(2)}
                   </span>
                 </div>
               </div>
@@ -572,11 +588,56 @@ export default function OrderPayPage() {
                       ) : (
                         <>
                           <CreditCard className="w-4 h-4" />
-                          Pay ₹{summary.balanceDue.toFixed(2)} Now
+                          Pay ₹{payableAmount.toFixed(2)} Now
                         </>
                       )}
                     </button>
                   )}
+
+                  <button
+                    type="button"
+                    disabled={markingTestPaid}
+                    onClick={async () => {
+                      if (!summary || markingTestPaid) return;
+                      setMarkingTestPaid(true);
+                      setError(null);
+                      try {
+                        const res = await fetch(`${API_BASE}/api/whatsapp/simulator/mark-payment-paid`, {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            orderId: summary.orderId,
+                            amount: payableAmount,
+                            method: 'UPI',
+                          }),
+                        });
+                        const data = await res.json();
+                        if (!res.ok || !data.success) {
+                          throw new Error(data?.error || 'Failed to mark payment paid');
+                        }
+                        setReceipt({
+                          billId: `TEST-${summary.orderNumber}`,
+                          amount: Number(data.paidAmount || payableAmount),
+                          paymentMode: 'UPI',
+                          transactionId: `TXN-${Date.now()}`,
+                          balanceDue: Number(data.balanceAmount ?? 0),
+                          orderNumber: summary.orderNumber,
+                          invoiceUrl: summary.invoiceUrl,
+                        });
+                        await loadSummary();
+                      } catch (err: any) {
+                        setError(err?.message || 'Unable to confirm payment');
+                      } finally {
+                        setMarkingTestPaid(false);
+                      }
+                    }}
+                    className="w-full py-2.5 px-4 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 disabled:opacity-50 text-emerald-800 font-bold text-xs flex items-center justify-center gap-1.5 transition"
+                  >
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    {markingTestPaid
+                      ? 'Confirming Payment...'
+                      : `Payment Done ✓ (Record ₹${payableAmount.toFixed(0)} & Send Invoice)`}
+                  </button>
                 </div>
               ) : (
                 <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold flex items-center justify-center gap-2">
