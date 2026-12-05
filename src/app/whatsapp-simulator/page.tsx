@@ -33,7 +33,9 @@ type FlowScreenId =
   | 'GARMENT_STYLE'
   | 'FRONT_NECK'
   | 'BACK_NECK'
-  | 'SLEEVE_HOOK'
+  | 'SLEEVE_DESIGN'
+  | 'HOOK_FASTENING'
+  | 'FABRIC_MEASUREMENT'
   | 'DELIVERY_CONFIRM';
 
 type PhotoSection =
@@ -165,8 +167,10 @@ const STEP_LABELS: { id: FlowScreenId; num: number; label: string }[] = [
   { id: 'GARMENT_STYLE', num: 2, label: 'Garment' },
   { id: 'FRONT_NECK', num: 3, label: 'Front Neck' },
   { id: 'BACK_NECK', num: 4, label: 'Back Neck' },
-  { id: 'SLEEVE_HOOK', num: 5, label: 'Sleeve & Hook' },
-  { id: 'DELIVERY_CONFIRM', num: 6, label: 'Review' },
+  { id: 'SLEEVE_DESIGN', num: 5, label: 'Sleeve Design' },
+  { id: 'HOOK_FASTENING', num: 6, label: 'Hook & Fastening' },
+  { id: 'FABRIC_MEASUREMENT', num: 7, label: 'Fabric & Sample' },
+  { id: 'DELIVERY_CONFIRM', num: 8, label: 'Review & Submit' },
 ];
 
 function createEmptyOutfit(seq: number): DraftOutfit {
@@ -423,7 +427,20 @@ export default function WhatsAppSimulatorPage() {
   const [outfits, setOutfits] = useState<DraftOutfit[]>([createEmptyOutfit(1)]);
   const [activeOutfitIdx, setActiveOutfitIdx] = useState(0);
   const [flowOpen, setFlowOpen] = useState(false);
+  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
   const [flowScreen, setFlowScreen] = useState<FlowScreenId>('WELCOME_CUSTOMER');
+
+  // Warn before closing/leaving tab while an order flow is in progress
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (!flowOpen || directSubmittedOrder) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [flowOpen, directSubmittedOrder]);
   const [flowTerms, setFlowTerms] = useState(false);
   const [readyToConfirm, setReadyToConfirm] = useState(false);
 
@@ -1934,12 +1951,12 @@ export default function WhatsAppSimulatorPage() {
           </>
         )}
 
-        {/* Native WhatsApp Flow Bottom Sheet Modal */}
+        {/* Full-Page WhatsApp Browser Order Flow */}
         {flowOpen && (
-          <div className="absolute inset-0 bg-black/55 z-30 flex items-end backdrop-blur-[1px]">
-            <div className="w-full h-[94%] bg-white rounded-t-3xl flex flex-col overflow-hidden shadow-2xl">
+          <div className="absolute inset-0 z-30 bg-white flex flex-col overflow-hidden">
+            <div className="w-full h-full bg-white flex flex-col overflow-hidden">
               {/* Flow Header */}
-              <div className="px-4 py-2.5 border-b border-gray-200 flex items-center justify-between bg-[#F8FAFC]">
+              <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between bg-[#F8FAFC] shrink-0">
                 <button
                   onClick={() => {
                     const order: FlowScreenId[] = [
@@ -1947,27 +1964,30 @@ export default function WhatsAppSimulatorPage() {
                       'GARMENT_STYLE',
                       'FRONT_NECK',
                       'BACK_NECK',
-                      'SLEEVE_HOOK',
+                      'SLEEVE_DESIGN',
+                      'HOOK_FASTENING',
+                      'FABRIC_MEASUREMENT',
                       'DELIVERY_CONFIRM',
                     ];
                     const idx = order.indexOf(flowScreen);
                     if (idx > 0) setFlowScreen(order[idx - 1]);
-                    else setFlowOpen(false);
+                    else setConfirmCancelOpen(true);
                   }}
-                  className="p-1 text-gray-500 hover:text-gray-800"
+                  className="p-1 text-gray-600 hover:text-gray-900"
                 >
                   <ChevronLeft className="w-5 h-5" />
                 </button>
                 <div className="text-center">
-                  <div className="text-sm font-bold text-slate-900">
+                  <div className="text-base font-bold text-slate-900">
                     The Inba • Outfit {String(activeOutfit.sequence).padStart(2, '0')}
                   </div>
                 </div>
                 <button
-                  onClick={() => setFlowOpen(false)}
-                  className="p-1 text-gray-500 hover:text-gray-800"
+                  type="button"
+                  onClick={() => setConfirmCancelOpen(true)}
+                  className="px-2.5 py-1 rounded-lg text-sm font-semibold text-red-600 hover:bg-red-50 transition"
                 >
-                  <X className="w-5 h-5" />
+                  Cancel
                 </button>
               </div>
 
@@ -2066,23 +2086,13 @@ export default function WhatsAppSimulatorPage() {
               {/* Flow Body */}
               <div
                 ref={flowBodyRef}
-                className="flex-1 overflow-y-auto p-4 space-y-4 text-sm text-gray-900"
+                className="flex-1 overflow-y-auto p-4 space-y-4 text-base text-gray-900"
               >
                 {flowScreen === 'WELCOME_CUSTOMER' && (
                   <div className="space-y-4">
-                    <div className="bg-[#F3F1FF] border border-[#5B43EE]/20 rounded-2xl p-3 flex items-start gap-2.5">
-                      <Database className="w-4 h-4 text-[#5B43EE] shrink-0 mt-0.5" />
-                      <div className="text-xs text-[#3E2BB8]">
-                        <span className="font-semibold">Customer Profile Loaded ({customerDbId})</span>
-                        <div className="text-[11px] opacity-80 mt-0.5">
-                          Pre-filled from your account. Update if needed.
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="bg-gray-50/70 border border-gray-200/80 rounded-2xl p-3.5 space-y-3">
+                    <div className="bg-gray-50/70 border border-gray-200/80 rounded-2xl p-4 space-y-3.5">
                       <div>
-                        <label className="block text-[11px] font-semibold text-gray-600 uppercase tracking-wide mb-1.5">
+                        <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wide mb-1.5">
                           Your Name *
                         </label>
                         <div className="relative">
@@ -2091,12 +2101,12 @@ export default function WhatsAppSimulatorPage() {
                             type="text"
                             value={customerName}
                             onChange={(e) => setCustomerName(e.target.value)}
-                            className="w-full bg-white border border-gray-200 rounded-xl pl-9 pr-3 py-2.5 text-sm text-gray-900 focus:border-[#5B43EE] focus:ring-2 focus:ring-[#5B43EE]/15 outline-none transition"
+                            className="w-full bg-white border border-gray-200 rounded-xl pl-9 pr-3 py-3 text-base text-gray-900 focus:border-[#5B43EE] focus:ring-2 focus:ring-[#5B43EE]/15 outline-none transition"
                           />
                         </div>
                       </div>
                       <div>
-                        <label className="block text-[11px] font-semibold text-gray-600 uppercase tracking-wide mb-1.5">
+                        <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wide mb-1.5">
                           City / Area *
                         </label>
                         <div className="relative">
@@ -2105,14 +2115,14 @@ export default function WhatsAppSimulatorPage() {
                             type="text"
                             value={customerCity}
                             onChange={(e) => setCustomerCity(e.target.value)}
-                            className="w-full bg-white border border-gray-200 rounded-xl pl-9 pr-3 py-2.5 text-sm text-gray-900 focus:border-[#5B43EE] focus:ring-2 focus:ring-[#5B43EE]/15 outline-none transition"
+                            className="w-full bg-white border border-gray-200 rounded-xl pl-9 pr-3 py-3 text-base text-gray-900 focus:border-[#5B43EE] focus:ring-2 focus:ring-[#5B43EE]/15 outline-none transition"
                           />
                         </div>
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-semibold text-gray-600 uppercase tracking-wide mb-2">
+                      <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wide mb-2">
                         Service Required *
                       </label>
                       <div className="grid grid-cols-2 gap-2.5">
@@ -2126,7 +2136,7 @@ export default function WhatsAppSimulatorPage() {
                               key={svc.id}
                               type="button"
                               onClick={() => setServiceType(svc.id)}
-                              className={`relative border rounded-2xl p-3 text-left transition ${
+                              className={`relative border rounded-2xl p-3.5 text-left transition ${
                                 selected
                                   ? 'border-2 border-[#5B43EE] bg-[#F3F1FF] shadow-xs'
                                   : 'border-gray-200 bg-white hover:border-gray-300'
@@ -2137,10 +2147,10 @@ export default function WhatsAppSimulatorPage() {
                                   <Check className="w-2.5 h-2.5 stroke-[2.5]" />
                                 </span>
                               )}
-                              <div className={`text-xs font-semibold pr-5 ${selected ? 'text-[#3E2BB8]' : 'text-gray-900'}`}>
+                              <div className={`text-sm font-semibold pr-5 ${selected ? 'text-[#3E2BB8]' : 'text-gray-900'}`}>
                                 {svc.title}
                               </div>
-                              <div className="text-[10.5px] text-gray-500 mt-0.5">{svc.sub}</div>
+                              <div className="text-xs text-gray-500 mt-0.5">{svc.sub}</div>
                             </button>
                           );
                         })}
@@ -2391,323 +2401,221 @@ export default function WhatsAppSimulatorPage() {
                   </div>
                 )}
 
-                {flowScreen === 'SLEEVE_HOOK' && (
-                  <>
-                    {/* 3. SLEEVE DESIGN */}
-                    <div className="border border-gray-200 rounded-2xl p-3.5 space-y-2.5 bg-gray-50/70">
-                      <div className="text-xs font-semibold text-gray-900">
-                        3. Choose Sleeve Design
+                {flowScreen === 'SLEEVE_DESIGN' && (
+                  <div className="border border-gray-200 rounded-2xl p-4 space-y-3 bg-gray-50/70">
+                    <div className="flex items-center justify-between">
+                      <div className="text-base font-bold text-slate-900">
+                        Choose Sleeve Design
                       </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        {SLEEVE_OPTIONS.map((opt) => {
-                          const selected = activeOutfit.sleeveLength === opt.id;
-                          return (
-                            <button
-                              key={opt.id}
-                              type="button"
-                              onClick={() => updateActiveOutfit({ sleeveLength: opt.id })}
-                              className={`relative border rounded-xl p-2.5 text-left transition bg-white ${
-                                opt.id === 'OTHERS' ? 'col-span-2' : ''
-                              } ${
-                                selected
-                                  ? 'border-2 border-[#5B43EE] bg-[#F3F1FF]'
-                                  : 'border-gray-200 hover:border-gray-300'
-                              }`}
-                            >
-                              {selected && (
-                                <span className="z-10 absolute top-2 right-2 w-4 h-4 rounded-full bg-[#5B43EE] text-white flex items-center justify-center">
-                                  <Check className="w-2.5 h-2.5 stroke-[2.5]" />
-                                </span>
-                              )}
-                              <div className="text-xs font-semibold pr-5">{opt.title}</div>
-                              <div className="text-[10px] text-gray-500">{opt.sub}</div>
-                            </button>
-                          );
-                        })}
+                      <span className="text-xs font-medium text-slate-500">Tap to select</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {SLEEVE_OPTIONS.map((opt) => {
+                        const selected = activeOutfit.sleeveLength === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => updateActiveOutfit({ sleeveLength: opt.id })}
+                            className={`relative border rounded-xl p-3 text-left transition bg-white ${
+                              opt.id === 'OTHERS' ? 'col-span-2' : ''
+                            } ${
+                              selected
+                                ? 'border-2 border-[#5B43EE] bg-[#F3F1FF]'
+                                : 'border-gray-200 hover:border-gray-300'
+                            }`}
+                          >
+                            {selected && (
+                              <span className="z-10 absolute top-2 right-2 w-5 h-5 rounded-full bg-[#5B43EE] text-white flex items-center justify-center">
+                                <Check className="w-3 h-3 stroke-[2.5]" />
+                              </span>
+                            )}
+                            <div className="text-sm font-semibold pr-6 text-slate-900">{opt.title}</div>
+                            <div className="text-xs text-gray-500 mt-0.5">{opt.sub}</div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {activeOutfit.sleeveLength === 'OTHERS' && (
+                      <input
+                        type="text"
+                        value={activeOutfit.sleeveCustom || ''}
+                        onChange={(e) => updateActiveOutfit({ sleeveCustom: e.target.value })}
+                        placeholder="Describe your custom sleeve cut..."
+                        className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm bg-white outline-none focus:border-[#5B43EE]"
+                      />
+                    )}
+                    <textarea
+                      rows={2}
+                      value={activeOutfit.sleeveNotes || ''}
+                      onChange={(e) => updateActiveOutfit({ sleeveNotes: e.target.value })}
+                      placeholder="Sleeve border / pattern notes..."
+                      className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm bg-white outline-none focus:border-[#5B43EE]"
+                    />
+                    {renderSectionMediaControls('SLEEVE_HOOK')}
+                  </div>
+                )}
+
+                {flowScreen === 'HOOK_FASTENING' && (
+                  <div className="border border-gray-200 rounded-2xl p-4 space-y-3 bg-gray-50/70">
+                    <div className="flex items-center justify-between">
+                      <div className="text-base font-bold text-slate-900">
+                        Hook &amp; Fastening Placement
                       </div>
-                      {activeOutfit.sleeveLength === 'OTHERS' && (
-                        <input
-                          type="text"
-                          value={activeOutfit.sleeveCustom || ''}
-                          onChange={(e) => updateActiveOutfit({ sleeveCustom: e.target.value })}
-                          placeholder="Describe your custom sleeve cut..."
-                          className="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-white outline-none focus:border-[#5B43EE]"
-                        />
-                      )}
+                      <span className="text-xs font-medium text-slate-500">Tap to select</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {HOOK_OPTIONS.map((opt) => {
+                        const selected = activeOutfit.hookPlacement === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => updateActiveOutfit({ hookPlacement: opt.id })}
+                            className={`relative border rounded-xl p-3 text-left transition bg-white ${
+                              opt.id === 'OTHERS' ? 'col-span-2' : ''
+                            } ${
+                              selected
+                                ? 'border-2 border-[#5B43EE] bg-[#F3F1FF]'
+                                : 'border-gray-200 hover:border-gray-300'
+                            }`}
+                          >
+                            {selected && (
+                              <span className="z-10 absolute top-2 right-2 w-5 h-5 rounded-full bg-[#5B43EE] text-white flex items-center justify-center">
+                                <Check className="w-3 h-3 stroke-[2.5]" />
+                              </span>
+                            )}
+                            <div className="text-sm font-semibold pr-6 text-slate-900">{opt.title}</div>
+                            <div className="text-xs text-gray-500 mt-0.5">{opt.sub}</div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {activeOutfit.hookPlacement === 'OTHERS' && (
+                      <input
+                        type="text"
+                        value={activeOutfit.hookCustom || ''}
+                        onChange={(e) => updateActiveOutfit({ hookCustom: e.target.value })}
+                        placeholder="Describe your custom fastening / opening..."
+                        className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm bg-white outline-none focus:border-[#5B43EE]"
+                      />
+                    )}
+                    <textarea
+                      rows={2}
+                      value={activeOutfit.hookNotes || ''}
+                      onChange={(e) => updateActiveOutfit({ hookNotes: e.target.value })}
+                      placeholder="Hook / zipper finishing notes..."
+                      className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm bg-white outline-none focus:border-[#5B43EE]"
+                    />
+                  </div>
+                )}
+
+                {flowScreen === 'FABRIC_MEASUREMENT' && (
+                  <div className="space-y-4">
+                    {/* Fabric / Saree Material Card — matches Front/Back Neck UI */}
+                    <div className="border border-gray-200 rounded-2xl p-4 space-y-3 bg-gray-50/70">
+                      <div className="flex items-center justify-between">
+                        <div className="text-base font-bold text-slate-900">
+                          Fabric / Saree Material
+                        </div>
+                        <span className="text-xs font-medium text-slate-500">Optional</span>
+                      </div>
                       <textarea
                         rows={2}
-                        value={activeOutfit.sleeveNotes || ''}
-                        onChange={(e) => updateActiveOutfit({ sleeveNotes: e.target.value })}
-                        placeholder="Sleeve border / pattern notes..."
-                        className="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-white outline-none focus:border-[#5B43EE]"
+                        value={activeOutfit.fabricRemarks || ''}
+                        onChange={(e) => updateActiveOutfit({ fabricRemarks: e.target.value })}
+                        placeholder="Fabric colour, lining preference, saree border details..."
+                        className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 bg-white outline-none focus:border-[#5B43EE]"
                       />
-                      {renderSectionMediaControls('SLEEVE_HOOK')}
+                      {renderSectionMediaControls('FABRIC_MATERIAL')}
                     </div>
 
-                    {/* 4. HOOK & FASTENING */}
-                    <div className="border border-gray-200 rounded-2xl p-3.5 space-y-2.5 bg-gray-50/70">
-                      <div className="text-xs font-semibold text-gray-900">
-                        4. Hook &amp; Fastening Placement
+                    {/* Sample Measurement Garment Card — matches Front/Back Neck UI */}
+                    <div className="border border-gray-200 rounded-2xl p-4 space-y-3 bg-gray-50/70">
+                      <div className="flex items-center justify-between">
+                        <div className="text-base font-bold text-slate-900">
+                          Sample Measurement Garment
+                        </div>
+                        <span className="text-xs font-medium text-slate-500">Optional</span>
                       </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        {HOOK_OPTIONS.map((opt) => {
-                          const selected = activeOutfit.hookPlacement === opt.id;
-                          return (
-                            <button
-                              key={opt.id}
-                              type="button"
-                              onClick={() => updateActiveOutfit({ hookPlacement: opt.id })}
-                              className={`relative border rounded-xl p-2.5 text-left transition bg-white ${
-                                opt.id === 'OTHERS' ? 'col-span-2' : ''
-                              } ${
-                                selected
-                                  ? 'border-2 border-[#5B43EE] bg-[#F3F1FF]'
-                                  : 'border-gray-200 hover:border-gray-300'
-                              }`}
-                            >
-                              {selected && (
-                                <span className="z-10 absolute top-2 right-2 w-4 h-4 rounded-full bg-[#5B43EE] text-white flex items-center justify-center">
-                                  <Check className="w-2.5 h-2.5 stroke-[2.5]" />
-                                </span>
-                              )}
-                              <div className="text-xs font-semibold pr-5">{opt.title}</div>
-                              <div className="text-[10px] text-gray-500">{opt.sub}</div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                      {activeOutfit.hookPlacement === 'OTHERS' && (
-                        <input
-                          type="text"
-                          value={activeOutfit.hookCustom || ''}
-                          onChange={(e) => updateActiveOutfit({ hookCustom: e.target.value })}
-                          placeholder="Describe your custom fastening / opening..."
-                          className="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-white outline-none focus:border-[#5B43EE]"
-                        />
-                      )}
                       <textarea
                         rows={2}
-                        value={activeOutfit.hookNotes || ''}
-                        onChange={(e) => updateActiveOutfit({ hookNotes: e.target.value })}
-                        placeholder="Hook / zipper finishing notes..."
-                        className="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-white outline-none focus:border-[#5B43EE]"
+                        value={activeOutfit.sampleGarmentRemarks || ''}
+                        onChange={(e) => updateActiveOutfit({ sampleGarmentRemarks: e.target.value })}
+                        placeholder="Sample blouse size adjustments, chest/waist/armhole notes..."
+                        className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 bg-white outline-none focus:border-[#5B43EE]"
+                      />
+                      {renderSectionMediaControls('SAMPLE_GARMENT')}
+                    </div>
+
+                    {/* Special Fit & Tailor Instructions */}
+                    <div className="border border-gray-200 rounded-2xl p-4 space-y-2 bg-gray-50/70">
+                      <div className="flex items-center justify-between">
+                        <label className="text-sm font-bold text-slate-900">
+                          Special Fit &amp; Tailor Instructions
+                        </label>
+                        <span className="text-xs text-slate-500">Optional</span>
+                      </div>
+                      <textarea
+                        rows={2}
+                        value={activeOutfit.specialFitInstructions || ''}
+                        onChange={(e) =>
+                          updateActiveOutfit({ specialFitInstructions: e.target.value })
+                        }
+                        placeholder="Special fit or tailor notes..."
+                        className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm bg-white outline-none focus:border-[#5B43EE]"
                       />
                     </div>
-                  </>
+                  </div>
                 )}
 
                 {flowScreen === 'DELIVERY_CONFIRM' && (
-                  <>
-                    {/* Card 1 (Top): Fabric & Sample Garment Reference + Special Fit Instructions */}
-                    <div className="border border-gray-200 rounded-2xl p-3.5 space-y-3 bg-gray-50/70">
+                  <div className="space-y-4">
+                    {/* Summary + Uploaded Photos */}
+                    <div className="bg-gradient-to-br from-[#F3F1FF] to-white border border-[#5B43EE]/20 rounded-2xl p-4 space-y-3 shadow-xs">
                       <div className="flex items-center justify-between">
-                        <div className="text-xs font-semibold text-gray-900">
-                          Fabric &amp; Sample Garment Reference
-                        </div>
-                        <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-gray-200/70 text-gray-500">
-                          Optional
-                        </span>
-                      </div>
-
-                      {/* Fabric / Saree Material */}
-                      <div className="bg-white border border-gray-200 rounded-xl p-2.5 space-y-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="text-xs font-semibold text-gray-800">
-                            Fabric / Saree Material
-                          </div>
-                          {(() => {
-                            const fabricPhoto = activeOutfit.photos.find(
-                              (p) => p.section === 'FABRIC_MATERIAL',
-                            );
-                            return fabricPhoto ? (
-                              <div className="flex items-center gap-1.5 shrink-0">
-                                <img
-                                  src={fabricPhoto.croppedUrl}
-                                  alt="Fabric"
-                                  className="w-9 h-9 rounded-lg object-cover border border-gray-200"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setPendingCrop({
-                                      section: 'FABRIC_MATERIAL',
-                                      originalUrl: fabricPhoto.originalUrl,
-                                      existingPhotoId: fabricPhoto.id,
-                                    })
-                                  }
-                                  className="px-2 py-1 rounded-lg bg-[#F3F1FF] text-[#5B43EE] text-[10px] font-semibold"
-                                >
-                                  Edit
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    updateActiveOutfit({
-                                      photos: activeOutfit.photos.filter(
-                                        (x) => x.id !== fabricPhoto.id,
-                                      ),
-                                    })
-                                  }
-                                  className="p-1 text-red-500 hover:bg-red-50 rounded"
-                                >
-                                  <X className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            ) : (
-                              <label className="shrink-0 px-2.5 py-1.5 rounded-lg bg-[#F3F1FF] hover:bg-[#EAE6FF] text-[#5B43EE] text-[11px] font-semibold cursor-pointer flex items-center gap-1">
-                                <Camera className="w-3 h-3" /> + Add Photo
-                                <input
-                                  type="file"
-                                  accept="image/*"
-                                  onChange={(e) => handlePhotoFileSelect('FABRIC_MATERIAL', e)}
-                                  className="hidden"
-                                />
-                              </label>
-                            );
-                          })()}
-                        </div>
-                        <input
-                          type="text"
-                          value={activeOutfit.fabricRemarks || ''}
-                          onChange={(e) => updateActiveOutfit({ fabricRemarks: e.target.value })}
-                          placeholder="Fabric remarks..."
-                          className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-[#5B43EE]"
-                        />
-                      </div>
-
-                      {/* Sample Measurement Garment */}
-                      <div className="bg-white border border-gray-200 rounded-xl p-2.5 space-y-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="text-xs font-semibold text-gray-800">
-                            Sample Measurement Garment
-                          </div>
-                          {(() => {
-                            const samplePhoto = activeOutfit.photos.find(
-                              (p) => p.section === 'SAMPLE_GARMENT',
-                            );
-                            return samplePhoto ? (
-                              <div className="flex items-center gap-1.5 shrink-0">
-                                <img
-                                  src={samplePhoto.croppedUrl}
-                                  alt="Sample Garment"
-                                  className="w-9 h-9 rounded-lg object-cover border border-gray-200"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setPendingCrop({
-                                      section: 'SAMPLE_GARMENT',
-                                      originalUrl: samplePhoto.originalUrl,
-                                      existingPhotoId: samplePhoto.id,
-                                    })
-                                  }
-                                  className="px-2 py-1 rounded-lg bg-[#F3F1FF] text-[#5B43EE] text-[10px] font-semibold"
-                                >
-                                  Edit
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    updateActiveOutfit({
-                                      photos: activeOutfit.photos.filter(
-                                        (x) => x.id !== samplePhoto.id,
-                                      ),
-                                    })
-                                  }
-                                  className="p-1 text-red-500 hover:bg-red-50 rounded"
-                                >
-                                  <X className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            ) : (
-                              <label className="shrink-0 px-2.5 py-1.5 rounded-lg bg-[#F3F1FF] hover:bg-[#EAE6FF] text-[#5B43EE] text-[11px] font-semibold cursor-pointer flex items-center gap-1">
-                                <Camera className="w-3 h-3" /> + Add Photo
-                                <input
-                                  type="file"
-                                  accept="image/*"
-                                  onChange={(e) => handlePhotoFileSelect('SAMPLE_GARMENT', e)}
-                                  className="hidden"
-                                />
-                              </label>
-                            );
-                          })()}
-                        </div>
-                        <input
-                          type="text"
-                          value={activeOutfit.sampleGarmentRemarks || ''}
-                          onChange={(e) =>
-                            updateActiveOutfit({ sampleGarmentRemarks: e.target.value })
-                          }
-                          placeholder="Sample garment remarks..."
-                          className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-[#5B43EE]"
-                        />
-                      </div>
-
-                      {/* Special Fit & Tailor Instructions */}
-                      <div>
-                        <div className="flex items-center justify-between mb-1">
-                          <label className="text-xs font-semibold text-gray-800">
-                            Special Fit &amp; Tailor Instructions
-                          </label>
-                          <span className="text-[10px] text-gray-400">Optional</span>
-                        </div>
-                        <textarea
-                          rows={2}
-                          value={activeOutfit.specialFitInstructions || ''}
-                          onChange={(e) =>
-                            updateActiveOutfit({ specialFitInstructions: e.target.value })
-                          }
-                          placeholder="Special fit or tailor notes..."
-                          className="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs bg-white outline-none focus:border-[#5B43EE]"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Card 2 (Middle): Outfit Summary + Uploaded Photos combined */}
-                    <div className="bg-gradient-to-br from-[#F3F1FF] to-white border border-[#5B43EE]/20 rounded-2xl p-3.5 space-y-2.5 shadow-xs">
-                      <div className="flex items-center justify-between">
-                        <div className="text-xs font-semibold text-[#3E2BB8] flex items-center gap-1.5">
-                          <Scissors className="w-3.5 h-3.5" />
+                        <div className="text-sm font-bold text-[#3E2BB8] flex items-center gap-1.5">
+                          <Scissors className="w-4 h-4" />
                           Outfit {String(activeOutfit.sequence).padStart(2, '0')} Summary
                         </div>
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#5B43EE]/15 text-[#5B43EE]">
+                        <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#5B43EE]/15 text-[#5B43EE]">
                           {activeOutfit.urgency === 'URGENT' ? 'Urgent' : 'Standard'}
                         </span>
                       </div>
-                      <div className="grid grid-cols-2 gap-1.5 text-[11px] text-gray-700">
+                      <div className="grid grid-cols-2 gap-2 text-xs text-gray-700">
                         <div>
-                          <span className="font-semibold text-gray-900">Garment:</span>{' '}
+                          <span className="font-bold text-gray-900">Garment:</span>{' '}
                           {GARMENT_OPTIONS.find((g) => g.id === activeOutfit.garmentType)?.title}
                         </div>
                         <div>
-                          <span className="font-semibold text-gray-900">Add-ons:</span>{' '}
+                          <span className="font-bold text-gray-900">Add-ons:</span>{' '}
                           {activeOutfit.addOns.length > 0
                             ? activeOutfit.addOns.map((a) => a.replace(/_/g, ' ')).join(', ')
                             : 'None'}
                         </div>
                         <div>
-                          <span className="font-semibold text-gray-900">1. Front:</span>{' '}
+                          <span className="font-bold text-gray-900">Front Neck:</span>{' '}
                           {activeOutfit.frontNeckStyle === 'OTHERS'
                             ? activeOutfit.frontNeckCustom || 'Custom'
                             : FRONT_NECK_OPTIONS.find((n) => n.id === activeOutfit.frontNeckStyle)
                                 ?.title || activeOutfit.frontNeckStyle}
                         </div>
                         <div>
-                          <span className="font-semibold text-gray-900">2. Back:</span>{' '}
+                          <span className="font-bold text-gray-900">Back Neck:</span>{' '}
                           {activeOutfit.backNeckStyle === 'OTHERS'
                             ? activeOutfit.backNeckCustom || 'Custom'
                             : BACK_NECK_OPTIONS.find((n) => n.id === activeOutfit.backNeckStyle)
                                 ?.title || activeOutfit.backNeckStyle}
                         </div>
                         <div>
-                          <span className="font-semibold text-gray-900">3. Sleeve:</span>{' '}
+                          <span className="font-bold text-gray-900">Sleeve:</span>{' '}
                           {activeOutfit.sleeveLength === 'OTHERS'
                             ? activeOutfit.sleeveCustom || 'Custom'
                             : SLEEVE_OPTIONS.find((s) => s.id === activeOutfit.sleeveLength)
                                 ?.title || activeOutfit.sleeveLength}
                         </div>
                         <div>
-                          <span className="font-semibold text-gray-900">4. Hook:</span>{' '}
+                          <span className="font-bold text-gray-900">Hook:</span>{' '}
                           {activeOutfit.hookPlacement === 'OTHERS'
                             ? activeOutfit.hookCustom || 'Custom'
                             : HOOK_OPTIONS.find((h) => h.id === activeOutfit.hookPlacement)
@@ -2715,13 +2623,12 @@ export default function WhatsAppSimulatorPage() {
                         </div>
                       </div>
 
-                      {/* Combined Uploaded Photos inside Summary Card */}
-                      <div className="pt-2.5 border-t border-[#5B43EE]/15 space-y-1.5">
-                        <div className="text-[11px] font-semibold text-[#3E2BB8]">
+                      <div className="pt-2.5 border-t border-[#5B43EE]/15 space-y-2">
+                        <div className="text-xs font-bold text-[#3E2BB8]">
                           Uploaded Photos ({activeOutfit.photos.length})
                         </div>
                         {activeOutfit.photos.length === 0 ? (
-                          <p className="text-[11px] text-gray-500">
+                          <p className="text-xs text-gray-500">
                             No photos uploaded for this outfit yet.
                           </p>
                         ) : (
@@ -2736,7 +2643,7 @@ export default function WhatsAppSimulatorPage() {
                                   alt={p.section}
                                   className="w-full h-18 object-cover"
                                 />
-                                <div className="text-[9px] font-semibold text-center py-1 bg-gray-50 text-gray-600 truncate px-1">
+                                <div className="text-[10px] font-semibold text-center py-1 bg-gray-50 text-gray-600 truncate px-1">
                                   {p.section.replace(/_/g, ' ')}
                                 </div>
                               </div>
@@ -2746,84 +2653,58 @@ export default function WhatsAppSimulatorPage() {
                       </div>
                     </div>
 
-                    {/* Card 3 (Bottom): Prominent Yes / No Decision for Multi-Outfit */}
-                    <div className="border border-[#5B43EE]/30 bg-[#F3F1FF]/70 rounded-2xl p-3.5 space-y-2.5">
+                    {/* Add Another Outfit (same page) */}
+                    <div className="border border-[#5B43EE]/30 bg-[#F3F1FF]/70 rounded-2xl p-3.5 flex items-center justify-between gap-3">
                       <div className="text-xs font-semibold text-[#3E2BB8]">
-                        Would you like to add another outfit?
+                        Need to stitch another blouse or outfit?
                       </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        <button
-                          type="button"
-                          onClick={handleAddAnotherOutfitTab}
-                          className="py-2 rounded-xl border border-[#5B43EE] bg-white hover:bg-[#EAE6FF] text-[#5B43EE] text-xs font-semibold transition"
-                        >
-                          Yes, Add Outfit {String(outfits.length + 1).padStart(2, '0')}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setReadyToConfirm(true);
-                            setTimeout(() => {
-                              if (flowBodyRef.current) {
-                                flowBodyRef.current.scrollTo({
-                                  top: flowBodyRef.current.scrollHeight,
-                                  behavior: 'smooth',
-                                });
-                              }
-                            }, 60);
-                          }}
-                          className={`py-2 rounded-xl text-xs font-semibold transition ${
-                            readyToConfirm
-                              ? 'bg-[#5B43EE] text-white shadow-xs'
-                              : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
-                          }`}
-                        >
-                          No, Confirm Order
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={handleAddAnotherOutfitTab}
+                        className="shrink-0 px-3.5 py-2 rounded-xl border border-[#5B43EE] bg-white hover:bg-[#EAE6FF] text-[#5B43EE] text-xs font-bold transition"
+                      >
+                        + Add Outfit {String(outfits.length + 1).padStart(2, '0')}
+                      </button>
                     </div>
 
-                    {/* Revealed when user clicks "No, Confirm Order" */}
-                    {readyToConfirm && (
-                      <>
-                        <div className="border border-gray-200 rounded-2xl p-3.5 bg-[#FFFDF8] space-y-1.5">
-                          <div className="text-xs font-semibold text-gray-900">
-                            The Inba – Terms &amp; Conditions
-                          </div>
-                          <ol className="list-decimal list-inside space-y-1 text-[11px] text-gray-600 leading-relaxed">
-                            {TERMS_LIST.map((term, i) => (
-                              <li key={i}>{term}</li>
-                            ))}
-                          </ol>
-                        </div>
+                    {/* Required Delivery Date */}
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-800 mb-1.5">
+                        Required Delivery Date *
+                      </label>
+                      <input
+                        type="date"
+                        value={activeOutfit.deliveryDate}
+                        onChange={(e) => updateActiveOutfit({ deliveryDate: e.target.value })}
+                        className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#5B43EE]"
+                      />
+                    </div>
 
-                        <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-1">
-                            Required Delivery Date *
-                          </label>
-                          <input
-                            type="date"
-                            value={activeOutfit.deliveryDate}
-                            onChange={(e) => updateActiveOutfit({ deliveryDate: e.target.value })}
-                            className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-[#5B43EE]"
-                          />
-                        </div>
+                    {/* Terms & Conditions */}
+                    <div className="border border-gray-200 rounded-2xl p-4 bg-[#FFFDF8] space-y-2">
+                      <div className="text-sm font-bold text-gray-900">
+                        The Inba – Terms &amp; Conditions
+                      </div>
+                      <ol className="list-decimal list-inside space-y-1 text-xs text-gray-600 leading-relaxed">
+                        {TERMS_LIST.map((term, i) => (
+                          <li key={i}>{term}</li>
+                        ))}
+                      </ol>
+                    </div>
 
-                        <label className="flex items-start gap-2.5 border border-gray-200 rounded-xl p-3 cursor-pointer bg-white">
-                          <input
-                            type="checkbox"
-                            checked={flowTerms}
-                            onChange={(e) => setFlowTerms(e.target.checked)}
-                            className="mt-0.5 accent-[#5B43EE]"
-                          />
-                          <span className="text-xs font-medium text-gray-800">
-                            I confirm all {outfits.length} outfit(s) and accept The Inba Terms &amp;
-                            Conditions
-                          </span>
-                        </label>
-                      </>
-                    )}
-                  </>
+                    <label className="flex items-start gap-2.5 border border-gray-200 rounded-xl p-3.5 cursor-pointer bg-white">
+                      <input
+                        type="checkbox"
+                        checked={flowTerms}
+                        onChange={(e) => setFlowTerms(e.target.checked)}
+                        className="mt-0.5 w-4 h-4 accent-[#5B43EE]"
+                      />
+                      <span className="text-sm font-medium text-gray-800">
+                        I confirm all {outfits.length} outfit(s) and accept The Inba Terms &amp;
+                        Conditions
+                      </span>
+                    </label>
+                  </div>
                 )}
               </div>
 
@@ -2838,8 +2719,10 @@ export default function WhatsAppSimulatorPage() {
                         GARMENT_STYLE: 'WELCOME_CUSTOMER',
                         FRONT_NECK: 'GARMENT_STYLE',
                         BACK_NECK: 'FRONT_NECK',
-                        SLEEVE_HOOK: 'BACK_NECK',
-                        DELIVERY_CONFIRM: 'SLEEVE_HOOK',
+                        SLEEVE_DESIGN: 'BACK_NECK',
+                        HOOK_FASTENING: 'SLEEVE_DESIGN',
+                        FABRIC_MEASUREMENT: 'HOOK_FASTENING',
+                        DELIVERY_CONFIRM: 'FABRIC_MEASUREMENT',
                       };
                       setFlowScreen(prevMap[flowScreen]);
                     }}
@@ -2856,8 +2739,10 @@ export default function WhatsAppSimulatorPage() {
                         WELCOME_CUSTOMER: 'GARMENT_STYLE',
                         GARMENT_STYLE: 'FRONT_NECK',
                         FRONT_NECK: 'BACK_NECK',
-                        BACK_NECK: 'SLEEVE_HOOK',
-                        SLEEVE_HOOK: 'DELIVERY_CONFIRM',
+                        BACK_NECK: 'SLEEVE_DESIGN',
+                        SLEEVE_DESIGN: 'HOOK_FASTENING',
+                        HOOK_FASTENING: 'FABRIC_MEASUREMENT',
+                        FABRIC_MEASUREMENT: 'DELIVERY_CONFIRM',
                         DELIVERY_CONFIRM: 'DELIVERY_CONFIRM',
                       };
                       setFlowScreen(nextMap[flowScreen]);
@@ -2874,14 +2759,50 @@ export default function WhatsAppSimulatorPage() {
                   <button
                     type="button"
                     onClick={handleFlowFinalSubmit}
-                    disabled={!readyToConfirm || !flowTerms}
+                    disabled={!flowTerms || submittingEnquiry}
                     className="flex-1 bg-[#5B43EE] hover:bg-[#4A34D4] disabled:bg-gray-300 text-white font-semibold py-2.5 rounded-full text-sm transition shadow-sm"
                   >
-                    Confirm &amp; Submit {outfits.length} Outfit(s)
+                    {submittingEnquiry
+                      ? 'Submitting...'
+                      : `Confirm & Submit ${outfits.length} Outfit(s)`}
                   </button>
                 )}
               </div>
             </div>
+
+            {/* Cancel Confirmation Warning Popup */}
+            {confirmCancelOpen && (
+              <div className="absolute inset-0 z-40 bg-black/50 flex items-center justify-center p-5">
+                <div className="w-full max-w-xs bg-white rounded-2xl p-5 shadow-xl space-y-3 text-center">
+                  <div className="text-base font-bold text-gray-900">
+                    Cancel this stitching order?
+                  </div>
+                  <p className="text-sm text-gray-600">
+                    Your selected designs and uploaded photos will not be saved.
+                  </p>
+                  <div className="flex items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmCancelOpen(false)}
+                      className="flex-1 py-2.5 rounded-full border border-gray-200 bg-white text-gray-700 text-sm font-semibold"
+                    >
+                      Keep Editing
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setConfirmCancelOpen(false);
+                        setFlowOpen(false);
+                        if (isDirectMode) window.close();
+                      }}
+                      className="flex-1 py-2.5 rounded-full bg-red-600 text-white text-sm font-semibold"
+                    >
+                      Yes, Cancel
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
