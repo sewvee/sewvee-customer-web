@@ -35,7 +35,8 @@ type FlowScreenId =
   | 'BACK_NECK'
   | 'SLEEVE_DESIGN'
   | 'HOOK_FASTENING'
-  | 'FABRIC_MEASUREMENT'
+  | 'FABRIC_MATERIAL'
+  | 'SAMPLE_GARMENT'
   | 'DELIVERY_CONFIRM';
 
 type PhotoSection =
@@ -169,8 +170,9 @@ const STEP_LABELS: { id: FlowScreenId; num: number; label: string }[] = [
   { id: 'BACK_NECK', num: 4, label: 'Back Neck' },
   { id: 'SLEEVE_DESIGN', num: 5, label: 'Sleeve Design' },
   { id: 'HOOK_FASTENING', num: 6, label: 'Hook & Fastening' },
-  { id: 'FABRIC_MEASUREMENT', num: 7, label: 'Fabric & Sample' },
-  { id: 'DELIVERY_CONFIRM', num: 8, label: 'Review & Submit' },
+  { id: 'FABRIC_MATERIAL', num: 7, label: 'Fabric / Saree' },
+  { id: 'SAMPLE_GARMENT', num: 8, label: 'Sample Garment' },
+  { id: 'DELIVERY_CONFIRM', num: 9, label: 'Review & Submit' },
 ];
 
 function createEmptyOutfit(seq: number): DraftOutfit {
@@ -2033,7 +2035,8 @@ export default function WhatsAppSimulatorPage() {
                       'BACK_NECK',
                       'SLEEVE_DESIGN',
                       'HOOK_FASTENING',
-                      'FABRIC_MEASUREMENT',
+                      'FABRIC_MATERIAL',
+                      'SAMPLE_GARMENT',
                       'DELIVERY_CONFIRM',
                     ];
                     const idx = order.indexOf(flowScreen);
@@ -2569,27 +2572,27 @@ export default function WhatsAppSimulatorPage() {
                   </div>
                 )}
 
-                {flowScreen === 'FABRIC_MEASUREMENT' && (
-                  <div className="space-y-4">
-                    {/* Fabric / Saree Material Card — matches Front/Back Neck UI */}
-                    <div className="border border-gray-200 rounded-2xl p-4 space-y-3 bg-gray-50/70">
-                      <div className="flex items-center justify-between">
-                        <div className="text-base font-bold text-slate-900">
-                          Fabric / Saree Material
-                        </div>
-                        <span className="text-xs font-medium text-slate-500">Optional</span>
+                {flowScreen === 'FABRIC_MATERIAL' && (
+                  <div className="border border-gray-200 rounded-2xl p-4 space-y-3 bg-gray-50/70">
+                    <div className="flex items-center justify-between">
+                      <div className="text-base font-bold text-slate-900">
+                        Fabric / Saree Material
                       </div>
-                      <textarea
-                        rows={2}
-                        value={activeOutfit.fabricRemarks || ''}
-                        onChange={(e) => updateActiveOutfit({ fabricRemarks: e.target.value })}
-                        placeholder="Fabric colour, lining preference, saree border details..."
-                        className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 bg-white outline-none focus:border-[#5B43EE]"
-                      />
-                      {renderSectionMediaControls('FABRIC_MATERIAL')}
+                      <span className="text-xs font-medium text-slate-500">Optional</span>
                     </div>
+                    <textarea
+                      rows={3}
+                      value={activeOutfit.fabricRemarks || ''}
+                      onChange={(e) => updateActiveOutfit({ fabricRemarks: e.target.value })}
+                      placeholder="Fabric colour, lining preference, saree border details..."
+                      className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 bg-white outline-none focus:border-[#5B43EE]"
+                    />
+                    {renderSectionMediaControls('FABRIC_MATERIAL')}
+                  </div>
+                )}
 
-                    {/* Sample Measurement Garment Card — matches Front/Back Neck UI */}
+                {flowScreen === 'SAMPLE_GARMENT' && (
+                  <div className="space-y-4">
                     <div className="border border-gray-200 rounded-2xl p-4 space-y-3 bg-gray-50/70">
                       <div className="flex items-center justify-between">
                         <div className="text-base font-bold text-slate-900">
@@ -2598,16 +2601,17 @@ export default function WhatsAppSimulatorPage() {
                         <span className="text-xs font-medium text-slate-500">Optional</span>
                       </div>
                       <textarea
-                        rows={2}
+                        rows={3}
                         value={activeOutfit.sampleGarmentRemarks || ''}
-                        onChange={(e) => updateActiveOutfit({ sampleGarmentRemarks: e.target.value })}
+                        onChange={(e) =>
+                          updateActiveOutfit({ sampleGarmentRemarks: e.target.value })
+                        }
                         placeholder="Sample blouse size adjustments, chest/waist/armhole notes..."
                         className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 bg-white outline-none focus:border-[#5B43EE]"
                       />
                       {renderSectionMediaControls('SAMPLE_GARMENT')}
                     </div>
 
-                    {/* Special Fit & Tailor Instructions */}
                     <div className="border border-gray-200 rounded-2xl p-4 space-y-2 bg-gray-50/70">
                       <div className="flex items-center justify-between">
                         <label className="text-sm font-bold text-slate-900">
@@ -2780,8 +2784,9 @@ export default function WhatsAppSimulatorPage() {
                         BACK_NECK: 'FRONT_NECK',
                         SLEEVE_DESIGN: 'BACK_NECK',
                         HOOK_FASTENING: 'SLEEVE_DESIGN',
-                        FABRIC_MEASUREMENT: 'HOOK_FASTENING',
-                        DELIVERY_CONFIRM: 'FABRIC_MEASUREMENT',
+                        FABRIC_MATERIAL: 'HOOK_FASTENING',
+                        SAMPLE_GARMENT: 'FABRIC_MATERIAL',
+                        DELIVERY_CONFIRM: 'SAMPLE_GARMENT',
                       };
                       setFlowScreen(prevMap[flowScreen]);
                     }}
@@ -2800,8 +2805,9 @@ export default function WhatsAppSimulatorPage() {
                         FRONT_NECK: 'BACK_NECK',
                         BACK_NECK: 'SLEEVE_DESIGN',
                         SLEEVE_DESIGN: 'HOOK_FASTENING',
-                        HOOK_FASTENING: 'FABRIC_MEASUREMENT',
-                        FABRIC_MEASUREMENT: 'DELIVERY_CONFIRM',
+                        HOOK_FASTENING: 'FABRIC_MATERIAL',
+                        FABRIC_MATERIAL: 'SAMPLE_GARMENT',
+                        SAMPLE_GARMENT: 'DELIVERY_CONFIRM',
                         DELIVERY_CONFIRM: 'DELIVERY_CONFIRM',
                       };
                       setFlowScreen(nextMap[flowScreen]);
