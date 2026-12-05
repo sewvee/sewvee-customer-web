@@ -428,6 +428,7 @@ export default function WhatsAppSimulatorPage() {
   const [activeOutfitIdx, setActiveOutfitIdx] = useState(0);
   const [flowOpen, setFlowOpen] = useState(false);
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
+  const [confirmRemoveOutfitIdx, setConfirmRemoveOutfitIdx] = useState<number | null>(null);
   const [flowScreen, setFlowScreen] = useState<FlowScreenId>('WELCOME_CUSTOMER');
 
   // Warn before closing/leaving tab while an order flow is in progress
@@ -2019,15 +2020,7 @@ export default function WhatsAppSimulatorPage() {
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                const next = outfits
-                                  .filter((_, i) => i !== idx)
-                                  .map((item, i) => ({
-                                    ...item,
-                                    sequence: i + 1,
-                                    id: `OUTFIT-${String(i + 1).padStart(2, '0')}`,
-                                  }));
-                                setOutfits(next);
-                                setActiveOutfitIdx(Math.max(0, Math.min(activeOutfitIdx, next.length - 1)));
+                                setConfirmRemoveOutfitIdx(idx);
                               }}
                               className="p-0.5 rounded-full hover:bg-gray-200/80 text-gray-400 hover:text-gray-700"
                               title="Remove outfit"
@@ -2769,6 +2762,48 @@ export default function WhatsAppSimulatorPage() {
                 )}
               </div>
             </div>
+
+            {/* Remove Outfit Tab Confirmation Popup */}
+            {confirmRemoveOutfitIdx !== null && outfits[confirmRemoveOutfitIdx] && (
+              <div className="absolute inset-0 z-40 bg-black/50 flex items-center justify-center p-5">
+                <div className="w-full max-w-xs bg-white rounded-2xl p-5 shadow-xl space-y-3 text-center">
+                  <div className="text-base font-bold text-gray-900">
+                    Remove Outfit {String(outfits[confirmRemoveOutfitIdx].sequence).padStart(2, '0')}?
+                  </div>
+                  <p className="text-sm text-gray-600">
+                    All selected designs, notes, and uploaded photos for this outfit will be removed.
+                  </p>
+                  <div className="flex items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmRemoveOutfitIdx(null)}
+                      className="flex-1 py-2.5 rounded-full border border-gray-200 bg-white text-gray-700 text-sm font-semibold"
+                    >
+                      Keep Outfit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const removeIdx = confirmRemoveOutfitIdx;
+                        const next = outfits
+                          .filter((_, i) => i !== removeIdx)
+                          .map((item, i) => ({
+                            ...item,
+                            sequence: i + 1,
+                            id: `OUTFIT-${String(i + 1).padStart(2, '0')}`,
+                          }));
+                        setOutfits(next);
+                        setActiveOutfitIdx(Math.max(0, Math.min(activeOutfitIdx, next.length - 1)));
+                        setConfirmRemoveOutfitIdx(null);
+                      }}
+                      className="flex-1 py-2.5 rounded-full bg-red-600 text-white text-sm font-semibold"
+                    >
+                      Yes, Remove
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Cancel Confirmation Warning Popup */}
             {confirmCancelOpen && (
