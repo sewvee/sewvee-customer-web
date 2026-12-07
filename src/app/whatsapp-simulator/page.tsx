@@ -252,6 +252,7 @@ export default function WhatsAppSimulatorPage() {
   const [lastOutboxId, setLastOutboxId] = useState(0);
   const [humanHandoff, setHumanHandoff] = useState(false);
   const [botConfig, setBotConfig] = useState<any>(null);
+  const [outfitOptions, setOutfitOptions] = useState<{ id: string; title: string }[]>(GARMENT_OPTIONS);
   const [carouselLimit, setCarouselLimit] = useState<Record<string, number>>({});
 
   // Standalone Design Enquiry Form state (from Pattern / Embroidery Carousel)
@@ -401,6 +402,21 @@ export default function WhatsAppSimulatorPage() {
       .then((cfg) => {
         if (cfg && Array.isArray(cfg.menu_buttons)) {
           setBotConfig(cfg);
+        }
+      })
+      .catch(() => {});
+    fetch(`${API_BASE}/api/whatsapp/simulator/outfits`)
+      .then((r) => r.json())
+      .then((rows) => {
+        if (Array.isArray(rows) && rows.length > 0) {
+          setOutfitOptions(rows);
+          setOutfits((prev) =>
+            prev.map((o, i) =>
+              i === 0 && !rows.some((opt: any) => opt.id === o.garmentType)
+                ? { ...o, garmentType: rows[0].id }
+                : o,
+            ),
+          );
         }
       })
       .catch(() => {});
@@ -829,7 +845,7 @@ export default function WhatsAppSimulatorPage() {
             },
             service_type: serviceType,
             outfits: outfits.map((o) => ({
-              outfit_type: GARMENT_OPTIONS.find((g) => g.id === o.garmentType)?.title || o.garmentType,
+              outfit_type: outfitOptions.find((g) => g.id === o.garmentType)?.title || o.garmentType,
               add_ons: o.addOns,
               front_neck: o.frontNeckStyle === 'OTHERS' ? o.frontNeckCustom || 'OTHERS' : o.frontNeckStyle,
               front_neck_notes: o.frontNeckNotes || null,
@@ -867,7 +883,7 @@ export default function WhatsAppSimulatorPage() {
           const outfitLines = outfits
             .map(
               (o) =>
-                `• *Outfit ${String(o.sequence).padStart(2, '0')}:* ${GARMENT_OPTIONS.find((g) => g.id === o.garmentType)?.title || o.garmentType} (Delivery: ${o.deliveryDate})`,
+                `• *Outfit ${String(o.sequence).padStart(2, '0')}:* ${outfitOptions.find((g) => g.id === o.garmentType)?.title || o.garmentType} (Delivery: ${o.deliveryDate})`,
             )
             .join('\n');
 
@@ -1133,7 +1149,7 @@ export default function WhatsAppSimulatorPage() {
     const summaryLines = outfits
       .map(
         (o) =>
-          `*OUTFIT ${String(o.sequence).padStart(2, '0')} – ${GARMENT_OPTIONS.find((g) => g.id === o.garmentType)?.title || o.garmentType}*\n• Front: ${o.frontNeckStyle === 'OTHERS' ? o.frontNeckCustom || 'Custom' : o.frontNeckStyle} | Back: ${o.backNeckStyle === 'OTHERS' ? o.backNeckCustom || 'Custom' : o.backNeckStyle}\n• Sleeve: ${o.sleeveLength} | Hook: ${o.hookPlacement}\n• Photos: ${o.photos.length} | Voice: ${o.voiceNotes.length} | Delivery: ${o.deliveryDate}`,
+          `*OUTFIT ${String(o.sequence).padStart(2, '0')} – ${outfitOptions.find((g) => g.id === o.garmentType)?.title || o.garmentType}*\n• Front: ${o.frontNeckStyle === 'OTHERS' ? o.frontNeckCustom || 'Custom' : o.frontNeckStyle} | Back: ${o.backNeckStyle === 'OTHERS' ? o.backNeckCustom || 'Custom' : o.backNeckStyle}\n• Sleeve: ${o.sleeveLength} | Hook: ${o.hookPlacement}\n• Photos: ${o.photos.length} | Voice: ${o.voiceNotes.length} | Delivery: ${o.deliveryDate}`,
       )
       .join('\n\n');
 
@@ -1857,7 +1873,7 @@ export default function WhatsAppSimulatorPage() {
                         >
                           <div className="font-semibold text-[#075E54]">
                             Outfit {String(o.sequence).padStart(2, '0')}:{' '}
-                            {GARMENT_OPTIONS.find((g) => g.id === o.garmentType)?.title}
+                            {outfitOptions.find((g) => g.id === o.garmentType)?.title}
                           </div>
                           {o.photos.length > 0 && (
                             <div className="flex gap-1.5 flex-wrap pt-1">
@@ -2225,16 +2241,16 @@ export default function WhatsAppSimulatorPage() {
                   <div className="space-y-4">
                     <div className="bg-gray-50/70 border border-gray-200/80 rounded-2xl p-3.5 space-y-3">
                       <div>
-                        <label className="block text-[11px] font-semibold text-gray-600 uppercase tracking-wide mb-1.5">
-                          Garment Type *
+                        <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wide mb-1.5">
+                          Outfit Type *
                         </label>
                         <div className="relative">
                           <select
                             value={activeOutfit.garmentType}
                             onChange={(e) => updateActiveOutfit({ garmentType: e.target.value })}
-                            className="w-full appearance-none border border-gray-200 rounded-xl pl-3.5 pr-10 py-2.5 text-sm font-medium text-gray-900 bg-white outline-none focus:border-[#5B43EE] focus:ring-2 focus:ring-[#5B43EE]/15 transition"
+                            className="w-full appearance-none border border-gray-200 rounded-xl pl-3.5 pr-10 py-2.5 text-base font-medium text-gray-900 bg-white outline-none focus:border-[#5B43EE] focus:ring-2 focus:ring-[#5B43EE]/15 transition"
                           >
-                            {GARMENT_OPTIONS.map((g) => (
+                            {outfitOptions.map((g) => (
                               <option key={g.id} value={g.id}>
                                 {g.title}
                               </option>
@@ -2648,7 +2664,7 @@ export default function WhatsAppSimulatorPage() {
                       <div className="grid grid-cols-2 gap-2 text-xs text-gray-700">
                         <div>
                           <span className="font-bold text-gray-900">Garment:</span>{' '}
-                          {GARMENT_OPTIONS.find((g) => g.id === activeOutfit.garmentType)?.title}
+                          {outfitOptions.find((g) => g.id === activeOutfit.garmentType)?.title}
                         </div>
                         <div>
                           <span className="font-bold text-gray-900">Add-ons:</span>{' '}
