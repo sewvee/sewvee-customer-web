@@ -84,10 +84,22 @@ export default function OrderPayPage() {
   const [copiedUpi, setCopiedUpi] = useState(false);
   const [markingTestPaid, setMarkingTestPaid] = useState(false);
 
+  const [queryAdvanceAmount, setQueryAdvanceAmount] = useState<number>(0);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const rawAmt = Number(new URLSearchParams(window.location.search).get('amount') || 0);
+    if (Number.isFinite(rawAmt) && rawAmt > 0) {
+      setQueryAdvanceAmount(rawAmt);
+    }
+  }, []);
+
   const payableAmount = summary
     ? summary.payableNow && summary.payableNow > 0 && summary.payableNow < summary.balanceDue
       ? summary.payableNow
-      : summary.balanceDue
+      : queryAdvanceAmount > 0 && queryAdvanceAmount < summary.balanceDue
+        ? queryAdvanceAmount
+        : summary.balanceDue
     : 0;
   const isAdvancePay = Boolean(summary && payableAmount > 0 && payableAmount < summary.balanceDue);
 
