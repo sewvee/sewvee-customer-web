@@ -233,7 +233,7 @@ export default function WhatsAppSimulatorPage() {
   // Customer DB pre-fill
   const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3021';
   const [customerDbId] = useState('CU01');
-  const [waPhone, setWaPhone] = useState('918940423231');
+  const [waPhone, setWaPhone] = useState('919843381333');
   const [customerName, setCustomerName] = useState('Priya Ramanathan');
   const [customerCity, setCustomerCity] = useState('T. Nagar, Chennai');
   const [isDirectMode, setIsDirectMode] = useState(false);
@@ -1174,7 +1174,7 @@ export default function WhatsAppSimulatorPage() {
       customer_id: customerDbId,
       name: customerName || null,
       location: customerCity || null,
-      wa_phone: '918940423231',
+      wa_phone: waPhone || '919843381333',
     },
     service_type: serviceType,
     outfits: outfits.map((o) => ({

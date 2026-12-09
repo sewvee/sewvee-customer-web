@@ -357,7 +357,7 @@ export default function WhatsAppStaffPrototypePage() {
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [catalogTab, setCatalogTab] = useState<'All' | CatalogProduct['category']>('All');
   const [copiedProductId, setCopiedProductId] = useState<string | null>(null);
-  const [shareCustomerPhone, setShareCustomerPhone] = useState('918940423231');
+  const [shareCustomerPhone, setShareCustomerPhone] = useState('919843381333');
 
   // Staff Job Sheet Modal (Staff In-App Browser)
   const [jobSheet, setJobSheet] = useState<{
@@ -625,7 +625,7 @@ export default function WhatsAppStaffPrototypePage() {
 
   const handleShareProductToCustomer = (p: CatalogProduct) => {
     const ts = nowTime();
-    const cleanPhone = shareCustomerPhone.replace(/\D/g, '') || '918940423231';
+    const cleanPhone = shareCustomerPhone.replace(/\D/g, '') || '919843381333';
     setOwnerMessages((prev) => [
       ...prev,
       {
@@ -1139,7 +1139,7 @@ export default function WhatsAppStaffPrototypePage() {
                     type="text"
                     value={shareCustomerPhone}
                     onChange={(e) => setShareCustomerPhone(e.target.value)}
-                    placeholder="918940423231"
+                    placeholder="919843381333"
                     className="flex-1 rounded-lg border border-gray-200 px-2.5 py-1 text-xs outline-none focus:border-[#5B43EE]"
                   />
                 </div>
