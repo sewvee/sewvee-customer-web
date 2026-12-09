@@ -1400,12 +1400,18 @@ export default function WhatsAppSimulatorPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0B141A] flex items-center justify-center p-2 md:p-6 gap-6">
+    <div
+      className={
+        isDirectMode
+          ? 'h-dvh w-full bg-white md:bg-[#0B141A] flex items-stretch md:items-center justify-center p-0 md:p-6 overflow-hidden'
+          : 'min-h-screen bg-[#0B141A] flex items-center justify-center p-2 md:p-6 gap-6'
+      }
+    >
       {/* Phone Frame */}
       <div
         className={
           isDirectMode
-            ? 'w-full max-w-[480px] h-dvh bg-white overflow-hidden flex flex-col relative shadow-xl'
+            ? 'w-full md:max-w-[480px] h-full md:h-[92dvh] md:rounded-2xl bg-white overflow-hidden flex flex-col relative md:shadow-xl'
             : 'w-full max-w-[420px] h-[92dvh] max-h-[860px] bg-[#EFEAE2] rounded-[32px] shadow-2xl overflow-hidden flex flex-col border-[6px] border-[#202C33] relative'
         }
       >
@@ -1447,7 +1453,7 @@ export default function WhatsAppSimulatorPage() {
           </div>
         )}
         {isDirectMode && !directSubmittedOrder && (
-          <div className="bg-white border-b border-gray-100 px-3 py-2 flex items-center gap-1.5 shrink-0 z-10">
+          <div className="bg-white border-b border-gray-100 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 flex items-center gap-1.5 shrink-0 z-20">
             {[
               { id: 'order' as const, label: 'New Order' },
               { id: 'orders' as const, label: 'My Orders' },
@@ -1517,9 +1523,11 @@ export default function WhatsAppSimulatorPage() {
                 </button>
               </div>
             ) : (
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 {changeOrders.map((ord) => {
                   const isCancelled = String(ord.status_name || '').toLowerCase() === 'cancelled';
+                  const isEnquiry = ord.order_type === 'STITCHING_REQUEST';
+                  const isConfirmed = !isEnquiry && !isCancelled;
                   const outfitSummary =
                     (ord.outfits || [])
                       .map((of: any) => of.outfit_label || of.outfit_type || 'Outfit')
@@ -1531,36 +1539,57 @@ export default function WhatsAppSimulatorPage() {
                         year: 'numeric',
                       })
                     : '';
+                  const changeHistory: any[] = Array.isArray(ord.change_requests)
+                    ? ord.change_requests
+                    : [];
                   const isExpanded = expandedMyOrderId === ord.order_id;
                   return (
                     <div
                       key={ord.order_id}
-                      className="bg-white rounded-2xl border border-gray-200 p-3.5 space-y-2.5 shadow-sm hover:border-[#5B43EE]/40 transition"
+                      className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs hover:border-[#5B43EE]/40 transition"
                     >
                       <button
                         type="button"
                         onClick={() =>
                           setExpandedMyOrderId(isExpanded ? null : ord.order_id)
                         }
-                        className="w-full text-left space-y-2 cursor-pointer"
+                        className="w-full text-left p-3.5 flex items-start justify-between gap-3 cursor-pointer"
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-bold text-gray-900 text-sm">
-                            {ord.order_number}
-                          </span>
-                          <div className="flex items-center gap-1.5">
+                        {/* Primary Info (Left) */}
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-bold text-gray-900 text-[15px] tracking-tight">
+                              {ord.order_number}
+                            </span>
+                            {changeHistory.length > 0 && (
+                              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">
+                                {changeHistory.length} Change{changeHistory.length > 1 ? 's' : ''}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs font-medium text-gray-600 truncate">
+                            {outfitSummary}
+                          </div>
+                          <div className="text-[11px] font-medium text-[#5B43EE]">
+                            {isExpanded ? 'Hide outfit & change history' : 'Tap to view outfit & change history'}
+                          </div>
+                        </div>
+
+                        {/* Secondary Info (Right) */}
+                        <div className="flex flex-col items-end shrink-0 gap-1.5">
+                          <div className="flex items-center gap-1">
                             <span
                               className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
                                 isCancelled
                                   ? 'bg-red-100 text-red-700'
-                                  : ord.order_type === 'STITCHING_REQUEST'
+                                  : isEnquiry
                                     ? 'bg-amber-100 text-amber-800'
                                     : 'bg-emerald-100 text-emerald-800'
                               }`}
                             >
                               {isCancelled
                                 ? 'Cancelled'
-                                : ord.order_type === 'STITCHING_REQUEST'
+                                : isEnquiry
                                   ? 'Enquiry'
                                   : 'Confirmed'}
                             </span>
@@ -1570,25 +1599,23 @@ export default function WhatsAppSimulatorPage() {
                               }`}
                             />
                           </div>
-                        </div>
-                        <div className="text-xs font-semibold text-gray-700">{outfitSummary}</div>
-                        <div className="text-[11px] text-gray-500 flex items-center justify-between">
-                          <span>Ordered: {orderDate}</span>
-                          <span className="text-[#5B43EE] font-semibold">
-                            {isExpanded ? 'Hide Details' : 'View Outfit Details'}
-                          </span>
+                          {orderDate && (
+                            <span className="text-[11px] font-medium text-gray-400">
+                              {orderDate}
+                            </span>
+                          )}
                         </div>
                       </button>
 
                       {isExpanded && (
                         <div
                           onClick={(e) => e.stopPropagation()}
-                          className="pt-2 border-t border-gray-100 space-y-2.5"
+                          className="px-3.5 pb-3.5 pt-2.5 border-t border-gray-100 space-y-2.5 bg-gray-50/40"
                         >
                           {(ord.outfits || []).map((of: any, idx: number) => (
                             <div
                               key={of.order_outfit_id || idx}
-                              className="rounded-xl bg-[#F8FAFC] border border-gray-200/80 p-3 space-y-2"
+                              className="rounded-xl bg-white border border-gray-200/80 p-3 space-y-2"
                             >
                               <div className="text-xs font-bold text-gray-900">
                                 Outfit {String(idx + 1).padStart(2, '0')} ·{' '}
@@ -1617,39 +1644,106 @@ export default function WhatsAppSimulatorPage() {
                               )}
                             </div>
                           ))}
+
+                          {changeHistory.length > 0 && (
+                            <div className="rounded-xl bg-indigo-50/60 border border-indigo-100 p-3 space-y-2">
+                              <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-800">
+                                Change Request History ({changeHistory.length})
+                              </div>
+                              <div className="space-y-2">
+                                {changeHistory.map((cr: any, cIdx: number) => (
+                                  <div
+                                    key={cr.id || cIdx}
+                                    className="rounded-lg bg-white border border-indigo-100/80 p-2.5 space-y-1.5"
+                                  >
+                                    <div className="flex items-center justify-between text-[10px] text-gray-400 font-medium">
+                                      <span className="text-indigo-700 font-semibold">
+                                        Change #{changeHistory.length - cIdx}
+                                      </span>
+                                      {cr.created_at && (
+                                        <span>
+                                          {new Date(cr.created_at).toLocaleString('en-IN', {
+                                            day: '2-digit',
+                                            month: 'short',
+                                            hour: '2-digit',
+                                            minute: '2-digit',
+                                          })}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <p className="text-xs text-gray-700 whitespace-pre-line leading-relaxed">
+                                      {cr.message}
+                                    </p>
+                                    {cr.attachment_url && (
+                                      <img
+                                        src={cr.attachment_url}
+                                        alt="Change attachment"
+                                        className="w-16 h-16 rounded-lg object-cover border border-gray-200"
+                                      />
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
                         </div>
                       )}
 
-                      {!isCancelled && (
-                        <div
-                          onClick={(e) => e.stopPropagation()}
-                          className="flex items-center gap-2 pt-1"
-                        >
+                      {/* Horizontal divider + Clean 2-button bar with vertical divider */}
+                      <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="border-t border-gray-200/80"
+                      >
+                        {isCancelled ? (
                           <button
                             type="button"
-                            onClick={() => {
-                              setSelectedChangeOrderId(ord.order_id);
-                              setSelectedChangeOutfitId(ord.outfits?.[0]?.order_outfit_id || null);
-                              setChangeNotes('');
-                              setChangePhotos([]);
-                              setChangeVoices([]);
-                              setChangeStep(2);
-                              setChangeOpen(true);
-                            }}
-                            className="flex-1 py-2 rounded-full bg-[#5B43EE] text-white text-xs font-semibold hover:bg-[#4A34D4] transition"
+                            onClick={() =>
+                              setExpandedMyOrderId(isExpanded ? null : ord.order_id)
+                            }
+                            className="w-full py-2.5 text-xs font-semibold text-gray-600 hover:bg-gray-50 transition"
                           >
-                            Request Change
+                            {isExpanded ? 'Hide Details' : 'View Details'}
                           </button>
-                          <button
-                            type="button"
-                            disabled={cancellingOrderId === ord.order_id}
-                            onClick={() => void handleCancelCustomerOrder(ord)}
-                            className="px-4 py-2 rounded-full border border-red-200 bg-red-50 text-red-600 text-xs font-semibold hover:bg-red-100 disabled:opacity-50 transition"
-                          >
-                            {cancellingOrderId === ord.order_id ? 'Cancelling...' : 'Cancel'}
-                          </button>
-                        </div>
-                      )}
+                        ) : (
+                          <div className="grid grid-cols-2 divide-x divide-gray-200/80">
+                            {isConfirmed ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedMyOrderId(isExpanded ? null : ord.order_id)
+                                }
+                                className="py-2.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition"
+                              >
+                                {isExpanded ? 'Hide Details' : 'View Details'}
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={cancellingOrderId === ord.order_id}
+                                onClick={() => void handleCancelCustomerOrder(ord)}
+                                className="py-2.5 text-xs font-semibold text-red-600 hover:bg-red-50/70 disabled:opacity-50 transition"
+                              >
+                                {cancellingOrderId === ord.order_id ? 'Cancelling...' : 'Cancel'}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedChangeOrderId(ord.order_id);
+                                setSelectedChangeOutfitId(ord.outfits?.[0]?.order_outfit_id || null);
+                                setChangeNotes('');
+                                setChangePhotos([]);
+                                setChangeVoices([]);
+                                setChangeStep(2);
+                                setChangeOpen(true);
+                              }}
+                              className="py-2.5 text-xs font-semibold text-[#5B43EE] hover:bg-[#5B43EE]/5 transition"
+                            >
+                              Request Change
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   );
                 })}
