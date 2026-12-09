@@ -1082,6 +1082,7 @@ export default function WhatsAppSimulatorPage() {
   };
 
   const handleFlowFinalSubmit = () => {
+    stopVoiceRecording();
     if (isDirectMode) {
       if (submittingEnquiry) return;
       setSubmittingEnquiry(true);
@@ -2150,6 +2151,7 @@ export default function WhatsAppSimulatorPage() {
                       'DELIVERY_CONFIRM',
                     ];
                     const idx = order.indexOf(flowScreen);
+                    stopVoiceRecording();
                     if (idx > 0) setFlowScreen(order[idx - 1]);
                     else setConfirmCancelOpen(true);
                   }}
@@ -2898,6 +2900,7 @@ export default function WhatsAppSimulatorPage() {
                         SAMPLE_GARMENT: 'FABRIC_MATERIAL',
                         DELIVERY_CONFIRM: 'SAMPLE_GARMENT',
                       };
+                      stopVoiceRecording();
                       setFlowScreen(prevMap[flowScreen]);
                     }}
                     className="px-5 py-2.5 rounded-full border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 font-semibold text-sm transition"
@@ -2920,6 +2923,7 @@ export default function WhatsAppSimulatorPage() {
                         SAMPLE_GARMENT: 'DELIVERY_CONFIRM',
                         DELIVERY_CONFIRM: 'DELIVERY_CONFIRM',
                       };
+                      stopVoiceRecording();
                       setFlowScreen(nextMap[flowScreen]);
                     }}
                     disabled={
