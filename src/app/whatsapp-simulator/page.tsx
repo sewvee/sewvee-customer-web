@@ -462,6 +462,8 @@ export default function WhatsAppSimulatorPage() {
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [flowOpen, directSubmittedOrder]);
   const [flowTerms, setFlowTerms] = useState(false);
+  const [highlightTerms, setHighlightTerms] = useState(false);
+  const termsCheckboxRef = useRef<HTMLLabelElement | null>(null);
   const [readyToConfirm, setReadyToConfirm] = useState(false);
 
   // Post-confirmation Order Change / Correction state
@@ -2867,17 +2869,34 @@ export default function WhatsAppSimulatorPage() {
                       </ol>
                     </div>
 
-                    <label className="flex items-start gap-2.5 border border-gray-200 rounded-xl p-3.5 cursor-pointer bg-white">
+                    <label
+                      ref={termsCheckboxRef}
+                      className={`flex items-start gap-2.5 border rounded-xl p-3.5 cursor-pointer transition ${
+                        highlightTerms && !flowTerms
+                          ? 'border-[#5B43EE] ring-2 ring-[#5B43EE]/40 bg-[#5B43EE]/5'
+                          : 'border-gray-200 bg-white'
+                      }`}
+                    >
                       <input
                         type="checkbox"
                         checked={flowTerms}
-                        onChange={(e) => setFlowTerms(e.target.checked)}
+                        onChange={(e) => {
+                          setFlowTerms(e.target.checked);
+                          if (e.target.checked) setHighlightTerms(false);
+                        }}
                         className="mt-0.5 w-4 h-4 accent-[#5B43EE]"
                       />
-                      <span className="text-sm font-medium text-gray-800">
-                        I confirm all {outfits.length} outfit(s) and accept The Inba Terms &amp;
-                        Conditions
-                      </span>
+                      <div className="space-y-0.5">
+                        <span className="text-sm font-medium text-gray-800 block">
+                          I confirm all {outfits.length} outfit(s) and accept The Inba Terms &amp;
+                          Conditions
+                        </span>
+                        {highlightTerms && !flowTerms && (
+                          <span className="text-xs font-semibold text-[#5B43EE] block">
+                            Please tick this box to confirm &amp; submit your order.
+                          </span>
+                        )}
+                      </div>
                     </label>
                   </div>
                 )}
@@ -2937,9 +2956,21 @@ export default function WhatsAppSimulatorPage() {
                 ) : (
                   <button
                     type="button"
-                    onClick={handleFlowFinalSubmit}
-                    disabled={!flowTerms || submittingEnquiry}
-                    className="flex-1 bg-[#5B43EE] hover:bg-[#4A34D4] disabled:bg-gray-300 text-white font-semibold py-2.5 rounded-full text-sm transition shadow-sm"
+                    onClick={() => {
+                      if (!flowTerms) {
+                        setHighlightTerms(true);
+                        termsCheckboxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        setTimeout(() => setHighlightTerms(false), 3500);
+                        return;
+                      }
+                      handleFlowFinalSubmit();
+                    }}
+                    disabled={submittingEnquiry}
+                    className={`flex-1 font-semibold py-2.5 rounded-full text-sm transition shadow-sm ${
+                      !flowTerms
+                        ? 'bg-[#5B43EE]/85 hover:bg-[#5B43EE] text-white'
+                        : 'bg-[#5B43EE] hover:bg-[#4A34D4] text-white'
+                    } disabled:bg-gray-300`}
                   >
                     {submittingEnquiry
                       ? 'Submitting...'
