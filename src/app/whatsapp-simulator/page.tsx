@@ -965,9 +965,40 @@ export default function WhatsAppSimulatorPage() {
       mr.ondataavailable = (e) => {
         if (e.data.size > 0) audioChunksRef.current.push(e.data);
       };
-      mr.onstop = () => {
+      mr.onstop = async () => {
         stream.getTracks().forEach((t) => t.stop());
-        const blob = new Blob(audioChunksRef.current, { type: mr.mimeType || 'audio/webm' });
+        const rawBlob = new Blob(audioChunksRef.current, { type: mr.mimeType || 'audio/webm' });
+        let finalBlob: Blob = rawBlob;
+        try {
+          const buf = await rawBlob.arrayBuffer();
+          const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+          if (AudioCtx) {
+            const ctx = new AudioCtx();
+            try {
+              const audioBuf = await ctx.decodeAudioData(buf);
+              const ch = audioBuf.getChannelData(0);
+              const sr = audioBuf.sampleRate;
+              const wavBuf = new ArrayBuffer(44 + ch.length * 2);
+              const v = new DataView(wavBuf);
+              const ws = (o: number, s: string) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+              ws(0, 'RIFF'); v.setUint32(4, 36 + ch.length * 2, true); ws(8, 'WAVE'); ws(12, 'fmt ');
+              v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+              v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+              ws(36, 'data'); v.setUint32(40, ch.length * 2, true);
+              let off = 44;
+              for (let i = 0; i < ch.length; i++) {
+                const s = Math.max(-1, Math.min(1, ch[i]));
+                v.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+                off += 2;
+              }
+              finalBlob = new Blob([wavBuf], { type: 'audio/wav' });
+            } finally {
+              void ctx.close().catch(() => undefined);
+            }
+          }
+        } catch {
+          // fallback to rawBlob
+        }
         const reader = new FileReader();
         reader.onloadend = async () => {
           const audioDataUrl = typeof reader.result === 'string' ? reader.result : undefined;
@@ -1039,7 +1070,7 @@ export default function WhatsAppSimulatorPage() {
             }
           }
         };
-        reader.readAsDataURL(blob);
+        reader.readAsDataURL(finalBlob);
       };
       mr.start();
       mediaRecorderRef.current = mr;
