@@ -241,6 +241,43 @@ export default function WhatsAppSimulatorPage() {
   const [directSubmittedOrder, setDirectSubmittedOrder] = useState<string | null>(null);
   const [redirectCountdown, setRedirectCountdown] = useState<number>(3);
   const boutiqueWaDigits = (process.env.NEXT_PUBLIC_BOUTIQUE_WHATSAPP_NUMBER || '919843381333').replace(/\D/g, '');
+  const compressImageDataUrl = useCallback(
+    (dataUrl: string, maxDim = 1280, quality = 0.78): Promise<string> =>
+      new Promise((resolve) => {
+        if (!dataUrl || !dataUrl.startsWith('data:image/') || dataUrl.length < 220_000) {
+          resolve(dataUrl);
+          return;
+        }
+        const img = new Image();
+        img.onload = () => {
+          try {
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              const scale = maxDim / Math.max(width, height);
+              width = Math.round(width * scale);
+              height = Math.round(height * scale);
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              resolve(dataUrl);
+              return;
+            }
+            ctx.drawImage(img, 0, 0, width, height);
+            const compressed = canvas.toDataURL('image/jpeg', quality);
+            resolve(compressed && compressed.length < dataUrl.length ? compressed : dataUrl);
+          } catch {
+            resolve(dataUrl);
+          }
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      }),
+    [],
+  );
+
   const returnToWhatsApp = useCallback(() => {
     if (typeof window === 'undefined') return;
     window.location.href = `https://wa.me/${boutiqueWaDigits}`;
@@ -1162,44 +1199,71 @@ export default function WhatsAppSimulatorPage() {
               wa_phone: waPhone,
             },
             service_type: serviceType,
-            outfits: outfits.map((o) => ({
-              outfit_type: o.garmentType,
-              add_ons: o.addOns,
-              front_neck: o.frontNeckStyle === 'OTHERS' ? o.frontNeckCustom || 'OTHERS' : o.frontNeckStyle,
-              front_neck_notes: o.frontNeckNotes || null,
-              back_neck: o.backNeckStyle === 'OTHERS' ? o.backNeckCustom || 'OTHERS' : o.backNeckStyle,
-              back_neck_notes: o.backNeckNotes || null,
-              sleeve_length: o.sleeveLength === 'OTHERS' ? o.sleeveCustom || 'OTHERS' : o.sleeveLength,
-              hook_placement: o.hookPlacement === 'OTHERS' ? o.hookCustom || 'OTHERS' : o.hookPlacement,
-              sleeve_notes: o.sleeveNotes || null,
-              hook_notes: o.hookNotes || null,
-              urgency: o.urgency,
-              style_notes: o.styleNotes || null,
-              fabric_remarks: o.fabricRemarks || null,
-              sample_garment_remarks: o.sampleGarmentRemarks || null,
-              special_fit_instructions: o.specialFitInstructions || null,
-              delivery_date: o.deliveryDate,
-              photos: o.photos.map((p) => ({ section: p.section, dataUrl: p.croppedUrl })),
-              voice_notes: o.voiceNotes.map((v) => ({
-                section: v.section,
-                durationSec: v.durationSec,
-                transcript: v.transcript,
-                audioDataUrl: v.audioDataUrl,
+            outfits: await Promise.all(
+              outfits.map(async (o) => ({
+                outfit_type: o.garmentType,
+                add_ons: o.addOns,
+                front_neck: o.frontNeckStyle === 'OTHERS' ? o.frontNeckCustom || 'OTHERS' : o.frontNeckStyle,
+                front_neck_notes: o.frontNeckNotes || null,
+                back_neck: o.backNeckStyle === 'OTHERS' ? o.backNeckCustom || 'OTHERS' : o.backNeckStyle,
+                back_neck_notes: o.backNeckNotes || null,
+                sleeve_length: o.sleeveLength === 'OTHERS' ? o.sleeveCustom || 'OTHERS' : o.sleeveLength,
+                hook_placement: o.hookPlacement === 'OTHERS' ? o.hookCustom || 'OTHERS' : o.hookPlacement,
+                sleeve_notes: o.sleeveNotes || null,
+                hook_notes: o.hookNotes || null,
+                urgency: o.urgency,
+                style_notes: o.styleNotes || null,
+                fabric_remarks: o.fabricRemarks || null,
+                sample_garment_remarks: o.sampleGarmentRemarks || null,
+                special_fit_instructions: o.specialFitInstructions || null,
+                delivery_date: o.deliveryDate,
+                photos: await Promise.all(
+                  o.photos.map(async (p) => ({
+                    section: p.section,
+                    dataUrl: await compressImageDataUrl(p.croppedUrl),
+                  })),
+                ),
+                voice_notes: o.voiceNotes.map((v) => ({
+                  section: v.section,
+                  durationSec: v.durationSec,
+                  transcript: v.transcript,
+                  audioDataUrl: v.audioDataUrl,
+                })),
               })),
-            })),
+            ),
           };
-          const res = await fetch(`${API_BASE}/api/whatsapp/simulator/submit-enquiry`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-          });
-          const data = await res.json();
-          if (data.success) {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 45000);
+          let res: Response;
+          try {
+            res = await fetch(`${API_BASE}/api/whatsapp/simulator/submit-enquiry`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+              signal: controller.signal,
+            });
+          } finally {
+            clearTimeout(timer);
+          }
+          const rawText = await res.text();
+          let data: any = {};
+          try {
+            data = rawText ? JSON.parse(rawText) : {};
+          } catch {
+            data = {};
+          }
+          if (res.ok && data?.success) {
             setFlowOpen(false);
             setDirectSubmittedOrder(data.orderNumber);
           } else {
-            alert(data.error || 'Failed to submit enquiry');
+            alert(data?.message || data?.error || `Failed to submit enquiry (HTTP ${res.status}). Please try again.`);
           }
+        } catch (err: any) {
+          alert(
+            err?.name === 'AbortError'
+              ? 'Submission timed out on slow network. Please try again.'
+              : err?.message || 'Network error while submitting. Please try again.',
+          );
         } finally {
           setSubmittingEnquiry(false);
         }
