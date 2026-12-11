@@ -234,8 +234,8 @@ export default function WhatsAppSimulatorPage() {
   const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3021';
   const [customerDbId] = useState('CU01');
   const [waPhone, setWaPhone] = useState('919843381333');
-  const [customerName, setCustomerName] = useState('Priya Ramanathan');
-  const [customerCity, setCustomerCity] = useState('T. Nagar, Chennai');
+  const [customerName, setCustomerName] = useState('');
+  const [customerCity, setCustomerCity] = useState('');
   const [isDirectMode, setIsDirectMode] = useState(false);
   const [directView, setDirectView] = useState<'order' | 'orders' | 'catalog'>('order');
   const [directSubmittedOrder, setDirectSubmittedOrder] = useState<string | null>(null);
@@ -374,7 +374,18 @@ export default function WhatsAppSimulatorPage() {
       const pCat = params.get('category');
       const pTier = params.get('priceTier');
       const cleanPhone = pPhone ? pPhone.replace(/\D/g, '') : '';
-      if (cleanPhone) setWaPhone(cleanPhone);
+      if (cleanPhone) {
+        setWaPhone(cleanPhone);
+        void fetch(`${API_BASE}/api/whatsapp/simulator/customer?phone=${encodeURIComponent(cleanPhone)}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((data) => {
+            if (data?.found) {
+              if (data.name) setCustomerName(data.name);
+              setCustomerCity(data.location || '');
+            }
+          })
+          .catch(() => undefined);
+      }
       if (pName) setCustomerName(pName);
       if (pMode === 'direct') {
         setIsDirectMode(true);
