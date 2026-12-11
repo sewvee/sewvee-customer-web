@@ -401,26 +401,30 @@ export default function OrderPayPage() {
                   <span className="text-slate-500">Customer</span>
                   <span className="font-medium text-slate-900">{summary.customerName}</span>
                 </div>
-                <div className="flex justify-between px-4 py-2.5">
-                  <span className="text-slate-500">Total Amount</span>
-                  <span className="font-semibold text-slate-900">₹{summary.totalAmount.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between px-4 py-2.5">
-                  <span className="text-slate-500">Paid So Far</span>
-                  <span className="font-semibold text-emerald-700">₹{summary.paidAmount.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between px-4 py-2.5">
-                  <span className="text-slate-500">Total Balance Due</span>
-                  <span className="font-semibold text-slate-900">₹{summary.balanceDue.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between px-4 py-3 bg-slate-50">
-                  <span className="font-bold text-slate-900">
-                    {isAdvancePay ? 'Advance Payable Now' : 'Payable Now'}
-                  </span>
-                  <span className="font-extrabold text-base text-[#5B43EE]">
-                    ₹{payableAmount.toFixed(2)}
-                  </span>
-                </div>
+                {!(upiAttempted && payTab === 'UPI' && upiAvailable) && (
+                  <>
+                    <div className="flex justify-between px-4 py-2.5">
+                      <span className="text-slate-500">Total Amount</span>
+                      <span className="font-semibold text-slate-900">₹{summary.totalAmount.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between px-4 py-2.5">
+                      <span className="text-slate-500">Paid So Far</span>
+                      <span className="font-semibold text-emerald-700">₹{summary.paidAmount.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between px-4 py-2.5">
+                      <span className="text-slate-500">Total Balance Due</span>
+                      <span className="font-semibold text-slate-900">₹{summary.balanceDue.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between px-4 py-3 bg-slate-50">
+                      <span className="font-bold text-slate-900">
+                        {isAdvancePay ? 'Advance Payable Now' : 'Payable Now'}
+                      </span>
+                      <span className="font-extrabold text-base text-[#5B43EE]">
+                        ₹{payableAmount.toFixed(2)}
+                      </span>
+                    </div>
+                  </>
+                )}
               </div>
 
               {summary.pendingUpiSubmissions && summary.pendingUpiSubmissions.length > 0 && (
@@ -467,60 +471,96 @@ export default function OrderPayPage() {
                   )}
 
                   {payTab === 'UPI' && upiAvailable ? (
-                    <div className="border border-slate-200 rounded-xl p-4 space-y-3.5 bg-slate-50/50">
-                      <a
-                        href={upiDeepLink}
-                        onClick={() => {
-                          if (typeof window !== 'undefined') {
-                            window.sessionStorage.setItem(`sewvee_upi_attempted_${summary.orderId}`, '1');
-                          }
-                          setUpiAttempted(true);
-                          scheduleWhatsAppFollowup();
-                        }}
-                        className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-sm"
-                      >
-                        <Smartphone className="w-4 h-4" />
-                        {upiAttempted
-                          ? `Retry Pay ₹${payableAmount.toFixed(2)} via UPI`
-                          : `Pay ₹${payableAmount.toFixed(2)} via GPay / PhonePe`}
-                      </a>
-
-                      {upiAttempted && (
-                        <div className="p-3 rounded-xl bg-[#F5F3FF] border border-[#5B43EE]/25 text-xs text-slate-700 leading-relaxed">
-                          Once you finish paying, you can return to <strong>WhatsApp</strong> — we&apos;ll politely check in there in a minute so you can confirm &amp; share your screenshot!
+                    upiAttempted ? (
+                      <div className="border border-emerald-200 rounded-2xl p-5 space-y-4 bg-emerald-50/40 text-center">
+                        <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
+                          <CheckCircle2 className="w-7 h-7" />
                         </div>
-                      )}
-
-                      <div className="flex flex-col items-center gap-2 bg-white border border-slate-200 rounded-xl p-3">
-                        <span className="text-[11px] font-semibold text-slate-500">
-                          Or scan with any UPI app
-                        </span>
-                        {qrImageUrl && (
-                          <img
-                            src={qrImageUrl}
-                            alt="UPI QR Code"
-                            className="w-40 h-40 rounded-lg border border-slate-100"
-                          />
-                        )}
-                        <div className="flex items-center gap-2 text-xs text-slate-700">
-                          <span className="font-mono font-semibold">{summary.upiId}</span>
+                        <div className="space-y-1">
+                          <h3 className="text-base font-bold text-slate-900">
+                            Did you complete the ₹{payableAmount.toFixed(2)} payment?
+                          </h3>
+                          <p className="text-xs text-slate-600 leading-relaxed">
+                            Tap <strong>Payment Done</strong> below to return to WhatsApp and share your payment screenshot for your official Invoice PDF.
+                          </p>
+                        </div>
+                        <div className="flex flex-col gap-2">
                           <button
                             type="button"
                             onClick={() => {
-                              if (summary.upiId && navigator.clipboard) {
-                                void navigator.clipboard.writeText(summary.upiId);
-                                setCopiedUpi(true);
-                                setTimeout(() => setCopiedUpi(false), 1800);
+                              if (typeof window !== 'undefined') {
+                                window.sessionStorage.removeItem(`sewvee_upi_attempted_${summary.orderId}`);
                               }
+                              scheduleWhatsAppFollowup();
+                              const waDigits = (summary.boutiqueWhatsAppPhone || '919843381333').replace(/\D/g, '');
+                              window.location.href = `https://wa.me/${waDigits}`;
                             }}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold"
+                            className="w-full py-3 px-4 rounded-xl bg-[#075E54] hover:bg-[#064e46] text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-sm"
                           >
-                            <Copy className="w-3 h-3" />
-                            {copiedUpi ? 'Copied' : 'Copy'}
+                            <CheckCircle2 className="w-4 h-4" />
+                            Yes, Payment Done → Return to WhatsApp
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (typeof window !== 'undefined') {
+                                window.sessionStorage.removeItem(`sewvee_upi_attempted_${summary.orderId}`);
+                              }
+                              setUpiAttempted(false);
+                            }}
+                            className="w-full py-2.5 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs transition"
+                          >
+                            Not paid yet? Retry Payment
                           </button>
                         </div>
                       </div>
-                    </div>
+                    ) : (
+                      <div className="border border-slate-200 rounded-xl p-4 space-y-3.5 bg-slate-50/50">
+                        <a
+                          href={upiDeepLink}
+                          onClick={() => {
+                            if (typeof window !== 'undefined') {
+                              window.sessionStorage.setItem(`sewvee_upi_attempted_${summary.orderId}`, '1');
+                            }
+                            setUpiAttempted(true);
+                          }}
+                          className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-sm"
+                        >
+                          <Smartphone className="w-4 h-4" />
+                          Pay ₹{payableAmount.toFixed(2)} via GPay / PhonePe
+                        </a>
+
+                        <div className="flex flex-col items-center gap-2 bg-white border border-slate-200 rounded-xl p-3">
+                          <span className="text-[11px] font-semibold text-slate-500">
+                            Or scan with any UPI app
+                          </span>
+                          {qrImageUrl && (
+                            <img
+                              src={qrImageUrl}
+                              alt="UPI QR Code"
+                              className="w-40 h-40 rounded-lg border border-slate-100"
+                            />
+                          )}
+                          <div className="flex items-center gap-2 text-xs text-slate-700">
+                            <span className="font-mono font-semibold">{summary.upiId}</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (summary.upiId && navigator.clipboard) {
+                                  void navigator.clipboard.writeText(summary.upiId);
+                                  setCopiedUpi(true);
+                                  setTimeout(() => setCopiedUpi(false), 1800);
+                                }
+                              }}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold"
+                            >
+                              <Copy className="w-3 h-3" />
+                              {copiedUpi ? 'Copied' : 'Copy'}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )
                   ) : (
                     <button
                       type="button"
