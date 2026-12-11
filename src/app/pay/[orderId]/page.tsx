@@ -154,12 +154,12 @@ export default function OrderPayPage() {
     };
   }, [orderId]);
 
-  const scheduleWhatsAppFollowup = () => {
+  const scheduleWhatsAppFollowup = (immediate = false) => {
     if (!summary) return;
     void fetch(`${API_BASE}/api/whatsapp/orders/${summary.orderId}/payment-followup`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ amount: payableAmount }),
+      body: JSON.stringify({ amount: payableAmount, immediate }),
     }).catch(() => undefined);
   };
 
@@ -491,7 +491,7 @@ export default function OrderPayPage() {
                               if (typeof window !== 'undefined') {
                                 window.sessionStorage.removeItem(`sewvee_upi_attempted_${summary.orderId}`);
                               }
-                              scheduleWhatsAppFollowup();
+                              scheduleWhatsAppFollowup(true);
                               const waDigits = (summary.boutiqueWhatsAppPhone || '919843381333').replace(/\D/g, '');
                               window.location.href = `https://wa.me/${waDigits}`;
                             }}
