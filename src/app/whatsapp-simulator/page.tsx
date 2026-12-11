@@ -503,6 +503,84 @@ export default function WhatsAppSimulatorPage() {
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
   const [confirmRemoveOutfitIdx, setConfirmRemoveOutfitIdx] = useState<number | null>(null);
   const [flowScreen, setFlowScreen] = useState<FlowScreenId>('WELCOME_CUSTOMER');
+  const [pendingDraft, setPendingDraft] = useState<any | null>(null);
+  const [draftCheckedKey, setDraftCheckedKey] = useState<string>('');
+
+  const getDraftKey = useCallback((phone: string) => {
+    const l10 = (phone || '').replace(/\D/g, '').slice(-10) || 'guest';
+    return `sewvee_wa_draft_${l10}`;
+  }, []);
+
+  // Detect unfinished draft when opening the stitching flow
+  useEffect(() => {
+    if (typeof window === 'undefined' || !flowOpen || directSubmittedOrder) return;
+    const key = getDraftKey(waPhone);
+    if (draftCheckedKey === key) return;
+    setDraftCheckedKey(key);
+    try {
+      const raw = window.localStorage.getItem(key);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      const ageMs = Date.now() - Number(parsed?.savedAt || 0);
+      if (ageMs > 7 * 24 * 60 * 60 * 1000) {
+        window.localStorage.removeItem(key);
+        return;
+      }
+      const hasProgress =
+        (parsed?.flowScreen && parsed.flowScreen !== 'WELCOME_CUSTOMER') ||
+        (Array.isArray(parsed?.outfits) && parsed.outfits.length > 1) ||
+        Boolean(parsed?.outfits?.[0]?.photos?.length) ||
+        Boolean(parsed?.outfits?.[0]?.voiceNotes?.length);
+      if (hasProgress) {
+        setPendingDraft(parsed);
+      }
+    } catch {
+      // ignore corrupted draft
+    }
+  }, [flowOpen, directSubmittedOrder, waPhone, draftCheckedKey, getDraftKey]);
+
+  // Auto-save progress on every step/change
+  useEffect(() => {
+    if (typeof window === 'undefined' || !flowOpen || directSubmittedOrder || pendingDraft) return;
+    const hasProgress =
+      flowScreen !== 'WELCOME_CUSTOMER' ||
+      outfits.length > 1 ||
+      Boolean(outfits[0]?.photos?.length) ||
+      Boolean(outfits[0]?.voiceNotes?.length);
+    if (!hasProgress) return;
+
+    const timer = setTimeout(() => {
+      const key = getDraftKey(waPhone);
+      const draftPayload = {
+        outfits,
+        activeOutfitIdx,
+        flowScreen,
+        customerName,
+        customerCity,
+        serviceType,
+        savedAt: Date.now(),
+      };
+      try {
+        window.localStorage.setItem(key, JSON.stringify(draftPayload));
+      } catch {
+        // Fallback: save selections without heavy media if localStorage quota is full
+        try {
+          const lightOutfits = outfits.map((o) => ({
+            ...o,
+            photos: [],
+            voiceNotes: o.voiceNotes.map((v) => ({ ...v, audioDataUrl: '' })),
+          }));
+          window.localStorage.setItem(
+            key,
+            JSON.stringify({ ...draftPayload, outfits: lightOutfits }),
+          );
+        } catch {
+          // ignore
+        }
+      }
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [flowOpen, directSubmittedOrder, pendingDraft, outfits, activeOutfitIdx, flowScreen, customerName, customerCity, serviceType, waPhone, getDraftKey]);
 
   // Auto-redirect countdown (3 -> 2 -> 1 -> WhatsApp) after direct submission
   useEffect(() => {
@@ -1253,6 +1331,9 @@ export default function WhatsAppSimulatorPage() {
             data = {};
           }
           if (res.ok && data?.success) {
+            if (typeof window !== 'undefined') {
+              window.localStorage.removeItem(getDraftKey(waPhone));
+            }
             setFlowOpen(false);
             setDirectSubmittedOrder(data.orderNumber);
           } else {
@@ -3154,6 +3235,61 @@ export default function WhatsAppSimulatorPage() {
                       className="flex-1 py-2.5 rounded-full bg-red-600 text-white text-sm font-semibold"
                     >
                       Yes, Remove
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Resume Auto-Saved Draft Modal */}
+            {pendingDraft && (
+              <div className="absolute inset-0 z-50 bg-black/55 flex items-center justify-center p-5">
+                <div className="w-full max-w-xs bg-white rounded-2xl p-5 shadow-2xl space-y-3.5 text-center">
+                  <div className="w-11 h-11 rounded-full bg-[#5B43EE]/10 text-[#5B43EE] flex items-center justify-center mx-auto text-xl">
+                    📝
+                  </div>
+                  <div className="space-y-1">
+                    <div className="text-base font-bold text-gray-900">
+                      Continue your saved enquiry?
+                    </div>
+                    <p className="text-xs text-gray-600 leading-relaxed">
+                      You have an unfinished draft with{' '}
+                      <strong>{pendingDraft.outfits?.length || 1} outfit(s)</strong> saved automatically.
+                    </p>
+                  </div>
+                  <div className="flex flex-col gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (Array.isArray(pendingDraft.outfits) && pendingDraft.outfits.length > 0) {
+                          setOutfits(pendingDraft.outfits);
+                        }
+                        if (typeof pendingDraft.activeOutfitIdx === 'number') {
+                          setActiveOutfitIdx(pendingDraft.activeOutfitIdx);
+                        }
+                        if (pendingDraft.flowScreen) {
+                          setFlowScreen(pendingDraft.flowScreen);
+                        }
+                        if (pendingDraft.customerName) setCustomerName(pendingDraft.customerName);
+                        if (pendingDraft.customerCity) setCustomerCity(pendingDraft.customerCity);
+                        if (pendingDraft.serviceType) setServiceType(pendingDraft.serviceType);
+                        setPendingDraft(null);
+                      }}
+                      className="w-full py-2.5 rounded-full bg-[#5B43EE] hover:bg-[#4A34D4] text-white text-xs font-bold shadow-sm transition"
+                    >
+                      Continue Where I Left Off
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (typeof window !== 'undefined') {
+                          window.localStorage.removeItem(getDraftKey(waPhone));
+                        }
+                        setPendingDraft(null);
+                      }}
+                      className="w-full py-2.5 rounded-full border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-semibold transition"
+                    >
+                      Start Fresh
                     </button>
                   </div>
                 </div>
