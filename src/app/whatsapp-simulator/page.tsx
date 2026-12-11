@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   Send,
   Mic,
@@ -239,6 +239,12 @@ export default function WhatsAppSimulatorPage() {
   const [isDirectMode, setIsDirectMode] = useState(false);
   const [directView, setDirectView] = useState<'order' | 'orders' | 'catalog'>('order');
   const [directSubmittedOrder, setDirectSubmittedOrder] = useState<string | null>(null);
+  const [redirectCountdown, setRedirectCountdown] = useState<number>(3);
+  const boutiqueWaDigits = (process.env.NEXT_PUBLIC_BOUTIQUE_WHATSAPP_NUMBER || '919843381333').replace(/\D/g, '');
+  const returnToWhatsApp = useCallback(() => {
+    if (typeof window === 'undefined') return;
+    window.location.href = `https://wa.me/${boutiqueWaDigits}`;
+  }, [boutiqueWaDigits]);
   const [directNotice, setDirectNotice] = useState<string | null>(null);
   const [catalogCategory, setCatalogCategory] = useState<'Pattern Blouse' | 'Embroidery Blouse'>('Pattern Blouse');
   const [catalogPriceTier, setCatalogPriceTier] = useState<'all' | 'under_3k' | 'under_5k' | 'under_7k' | 'under_10k' | 'above_10k'>('all');
@@ -449,6 +455,23 @@ export default function WhatsAppSimulatorPage() {
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
   const [confirmRemoveOutfitIdx, setConfirmRemoveOutfitIdx] = useState<number | null>(null);
   const [flowScreen, setFlowScreen] = useState<FlowScreenId>('WELCOME_CUSTOMER');
+
+  // Auto-redirect countdown (3 -> 2 -> 1 -> WhatsApp) after direct submission
+  useEffect(() => {
+    if (!isDirectMode || !directSubmittedOrder) return;
+    setRedirectCountdown(3);
+    const iv = setInterval(() => {
+      setRedirectCountdown((prev) => {
+        if (prev <= 1) {
+          clearInterval(iv);
+          returnToWhatsApp();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(iv);
+  }, [isDirectMode, directSubmittedOrder, returnToWhatsApp]);
 
   // Warn before closing/leaving tab while an order flow is in progress
   useEffect(() => {
@@ -1451,11 +1474,17 @@ export default function WhatsAppSimulatorPage() {
       >
         {isDirectMode && directSubmittedOrder && (
           <div className="absolute inset-0 z-40 bg-white flex flex-col items-center justify-center p-6 text-center space-y-4">
-            <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl font-bold">
-              ✓
+            <div className="relative flex items-center justify-center">
+              <span className="absolute w-24 h-24 rounded-full bg-emerald-400/20 animate-ping" />
+              <span className="absolute w-20 h-20 rounded-full bg-emerald-100 animate-pulse" />
+              <div className="relative w-16 h-16 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-500/30 animate-bounce">
+                <svg className="w-9 h-9" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
             </div>
             <h2 className="text-lg font-bold text-gray-900">
-              Stitching Enquiry Submitted!
+              Stitching Enquiry Submitted! 🎉
             </h2>
             <div className="px-4 py-1.5 rounded-full bg-[#5B43EE]/10 text-[#5B43EE] font-bold text-sm">
               {directSubmittedOrder}
@@ -1463,13 +1492,16 @@ export default function WhatsAppSimulatorPage() {
             <p className="text-xs text-gray-600 max-w-xs leading-relaxed">
               We have sent your confirmation to WhatsApp. Our boutique stylist will review your design &amp; photos and share your quote + invoice right in your WhatsApp chat.
             </p>
+            <div className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3.5 py-1.5 rounded-full">
+              Returning to WhatsApp in {redirectCountdown}s...
+            </div>
             <div className="flex flex-col gap-2 w-full max-w-xs pt-1">
               <button
                 type="button"
-                onClick={() => window.close()}
-                className="w-full px-6 py-2.5 rounded-full bg-[#5B43EE] text-white text-xs font-semibold shadow-sm"
+                onClick={returnToWhatsApp}
+                className="w-full px-6 py-2.5 rounded-full bg-[#075E54] hover:bg-[#064e46] text-white text-xs font-semibold shadow-sm transition-colors"
               >
-                Return to WhatsApp
+                Return to WhatsApp ({redirectCountdown}s)
               </button>
               <button
                 type="button"
