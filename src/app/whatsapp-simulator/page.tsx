@@ -175,6 +175,14 @@ const STEP_LABELS: { id: FlowScreenId; num: number; label: string }[] = [
   { id: 'DELIVERY_CONFIRM', num: 9, label: 'Review & Submit' },
 ];
 
+function getTodayIso(): string {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 function createEmptyOutfit(seq: number): DraftOutfit {
   return {
     id: `OUTFIT-${String(seq).padStart(2, '0')}`,
@@ -189,7 +197,7 @@ function createEmptyOutfit(seq: number): DraftOutfit {
     styleNotes: '',
     photos: [],
     voiceNotes: [],
-    deliveryDate: '2026-12-10',
+    deliveryDate: '',
   };
 }
 
@@ -3070,10 +3078,25 @@ export default function WhatsAppSimulatorPage() {
                       </label>
                       <input
                         type="date"
+                        min={getTodayIso()}
+                        required
                         value={activeOutfit.deliveryDate}
                         onChange={(e) => updateActiveOutfit({ deliveryDate: e.target.value })}
-                        className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#5B43EE]"
+                        className={`w-full border rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#5B43EE] ${
+                          !activeOutfit.deliveryDate || activeOutfit.deliveryDate < getTodayIso()
+                            ? 'border-amber-300 bg-amber-50/40'
+                            : 'border-gray-200'
+                        }`}
                       />
+                      {!activeOutfit.deliveryDate ? (
+                        <p className="text-[11px] text-amber-700 font-medium mt-1">
+                          Please select your preferred delivery date.
+                        </p>
+                      ) : activeOutfit.deliveryDate < getTodayIso() ? (
+                        <p className="text-[11px] text-rose-600 font-medium mt-1">
+                          Past date selected — please choose today or a future date.
+                        </p>
+                      ) : null}
                     </div>
 
                     {/* Terms & Conditions */}
