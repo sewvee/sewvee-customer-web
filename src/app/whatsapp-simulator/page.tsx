@@ -175,21 +175,29 @@ const STEP_LABELS: { id: FlowScreenId; num: number; label: string }[] = [
   { id: 'DELIVERY_CONFIRM', num: 9, label: 'Review & Submit' },
 ];
 
+function getTodayIso(): string {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 function createEmptyOutfit(seq: number): DraftOutfit {
   return {
     id: `OUTFIT-${String(seq).padStart(2, '0')}`,
     sequence: seq,
     garmentType: 'BRIDAL_BLOUSE',
     addOns: [],
-    frontNeckStyle: 'NORMAL_NECK',
-    backNeckStyle: 'BACK_POT',
-    sleeveLength: 'ELBOW',
-    hookPlacement: 'BACK_HOOK',
+    frontNeckStyle: '',
+    backNeckStyle: '',
+    sleeveLength: '',
+    hookPlacement: '',
     urgency: 'NORMAL',
     styleNotes: '',
     photos: [],
     voiceNotes: [],
-    deliveryDate: '2026-12-10',
+    deliveryDate: '',
   };
 }
 
@@ -3070,10 +3078,25 @@ export default function WhatsAppSimulatorPage() {
                       </label>
                       <input
                         type="date"
+                        min={getTodayIso()}
+                        required
                         value={activeOutfit.deliveryDate}
                         onChange={(e) => updateActiveOutfit({ deliveryDate: e.target.value })}
-                        className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#5B43EE]"
+                        className={`w-full border rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#5B43EE] ${
+                          !activeOutfit.deliveryDate || activeOutfit.deliveryDate < getTodayIso()
+                            ? 'border-amber-300 bg-amber-50/40'
+                            : 'border-gray-200'
+                        }`}
                       />
+                      {!activeOutfit.deliveryDate ? (
+                        <p className="text-[11px] text-amber-700 font-medium mt-1">
+                          Please select your preferred delivery date.
+                        </p>
+                      ) : activeOutfit.deliveryDate < getTodayIso() ? (
+                        <p className="text-[11px] text-rose-600 font-medium mt-1">
+                          Past date selected — please choose today or a future date.
+                        </p>
+                      ) : null}
                     </div>
 
                     {/* Terms & Conditions */}
@@ -3165,8 +3188,24 @@ export default function WhatsAppSimulatorPage() {
                       setFlowScreen(nextMap[flowScreen]);
                     }}
                     disabled={
-                      flowScreen === 'WELCOME_CUSTOMER' &&
-                      (!customerName.trim() || !customerCity.trim())
+                      (flowScreen === 'WELCOME_CUSTOMER' &&
+                        (!customerName.trim() || !customerCity.trim())) ||
+                      (flowScreen === 'FRONT_NECK' &&
+                        (!activeOutfit.frontNeckStyle ||
+                          (activeOutfit.frontNeckStyle === 'OTHERS' &&
+                            !activeOutfit.frontNeckCustom?.trim()))) ||
+                      (flowScreen === 'BACK_NECK' &&
+                        (!activeOutfit.backNeckStyle ||
+                          (activeOutfit.backNeckStyle === 'OTHERS' &&
+                            !activeOutfit.backNeckCustom?.trim()))) ||
+                      (flowScreen === 'SLEEVE_DESIGN' &&
+                        (!activeOutfit.sleeveLength ||
+                          (activeOutfit.sleeveLength === 'OTHERS' &&
+                            !activeOutfit.sleeveCustom?.trim()))) ||
+                      (flowScreen === 'HOOK_FASTENING' &&
+                        (!activeOutfit.hookPlacement ||
+                          (activeOutfit.hookPlacement === 'OTHERS' &&
+                            !activeOutfit.hookCustom?.trim())))
                     }
                     className="flex-1 bg-[#5B43EE] hover:bg-[#4A34D4] disabled:bg-gray-300 text-white font-semibold py-2.5 rounded-full text-sm transition shadow-sm"
                   >
