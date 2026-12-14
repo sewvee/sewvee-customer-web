@@ -189,10 +189,10 @@ function createEmptyOutfit(seq: number): DraftOutfit {
     sequence: seq,
     garmentType: 'BRIDAL_BLOUSE',
     addOns: [],
-    frontNeckStyle: 'NORMAL_NECK',
-    backNeckStyle: 'BACK_POT',
-    sleeveLength: 'ELBOW',
-    hookPlacement: 'BACK_HOOK',
+    frontNeckStyle: '',
+    backNeckStyle: '',
+    sleeveLength: '',
+    hookPlacement: '',
     urgency: 'NORMAL',
     styleNotes: '',
     photos: [],
@@ -3188,8 +3188,24 @@ export default function WhatsAppSimulatorPage() {
                       setFlowScreen(nextMap[flowScreen]);
                     }}
                     disabled={
-                      flowScreen === 'WELCOME_CUSTOMER' &&
-                      (!customerName.trim() || !customerCity.trim())
+                      (flowScreen === 'WELCOME_CUSTOMER' &&
+                        (!customerName.trim() || !customerCity.trim())) ||
+                      (flowScreen === 'FRONT_NECK' &&
+                        (!activeOutfit.frontNeckStyle ||
+                          (activeOutfit.frontNeckStyle === 'OTHERS' &&
+                            !activeOutfit.frontNeckCustom?.trim()))) ||
+                      (flowScreen === 'BACK_NECK' &&
+                        (!activeOutfit.backNeckStyle ||
+                          (activeOutfit.backNeckStyle === 'OTHERS' &&
+                            !activeOutfit.backNeckCustom?.trim()))) ||
+                      (flowScreen === 'SLEEVE_DESIGN' &&
+                        (!activeOutfit.sleeveLength ||
+                          (activeOutfit.sleeveLength === 'OTHERS' &&
+                            !activeOutfit.sleeveCustom?.trim()))) ||
+                      (flowScreen === 'HOOK_FASTENING' &&
+                        (!activeOutfit.hookPlacement ||
+                          (activeOutfit.hookPlacement === 'OTHERS' &&
+                            !activeOutfit.hookCustom?.trim())))
                     }
                     className="flex-1 bg-[#5B43EE] hover:bg-[#4A34D4] disabled:bg-gray-300 text-white font-semibold py-2.5 rounded-full text-sm transition shadow-sm"
                   >
