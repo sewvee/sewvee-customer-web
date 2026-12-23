@@ -33,6 +33,8 @@ interface JobVoiceNote {
 
 interface JobOutfit {
   id: number;
+  outfit_index?: number;
+  total_outfits?: number;
   outfit_type: string;
   quantity: number;
   urgency: string;
@@ -327,6 +329,9 @@ export default function StaffJobPage() {
               <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-bold text-slate-900">
+                    {outfit.total_outfits && outfit.total_outfits > 1 && outfit.outfit_index
+                      ? `Outfit ${outfit.outfit_index} of ${outfit.total_outfits} • `
+                      : ''}
                     {outfit.outfit_type} {outfit.quantity > 1 ? `× ${outfit.quantity}` : ''}
                   </h2>
                   {outfit.trial_date && (
